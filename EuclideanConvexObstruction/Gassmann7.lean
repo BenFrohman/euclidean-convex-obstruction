@@ -1,0 +1,76 @@
+/-
+Copyright (c) 2026 Benjamin Stanley Frohman. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Benjamin Stanley Frohman
+-/
+module
+public import EuclideanConvexObstruction.Basic
+public import Mathlib.GroupTheory.Perm.Fin
+public import Mathlib.Data.Fintype.Card
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+@[expose] public section
+namespace ConvexObstruction
+
+structure SchreierUnfolding (k : ℕ) where
+  σa : Equiv.Perm (Fin k)
+  σb : Equiv.Perm (Fin k)
+  σc : Equiv.Perm (Fin k)
+  inv_a : σa * σa = 1
+  inv_b : σb * σb = 1
+  inv_c : σc * σc = 1
+
+structure GlobalAngleBudget (T : BaseTriangle) (k : ℕ) where
+  Ω : TileUnfolding T k
+  interior_vertices : ℕ
+  total_tile_angle :
+    (∑ v : Fin Ω.num_vertices, (Ω.vertices v).angle T) + (2 * Real.pi * interior_vertices)
+      = (k : ℝ) * (T.α + T.β + T.γ)
+  polygon_angle_sum_law :
+    (∑ v : Fin Ω.num_vertices, (Ω.vertices v).angle T)
+      = ((Ω.num_vertices : ℝ) - 2) * Real.pi
+  boundary_is_nine_gon : k = 7 → Ω.num_vertices = 9
+
+theorem no_interior_vertex_in_euclidean_seven_unfolding
+    {T : BaseTriangle} (hEuc : T.IsEuclidean) (B : GlobalAngleBudget T 7) :
+    B.interior_vertices = 0 := by
+  have hV : B.Ω.num_vertices = 9 := B.boundary_is_nine_gon rfl
+  have hTot := B.total_tile_angle
+  have hPoly := B.polygon_angle_sum_law
+  unfold BaseTriangle.IsEuclidean at hEuc
+  rw [hEuc] at hTot
+  rw [hPoly, hV] at hTot
+  push_cast at hTot
+  have hCancel : 2 * Real.pi * (B.interior_vertices : ℝ) = 0 := by
+    linarith
+  have hIntZero : (B.interior_vertices : ℝ) = 0 := by
+    nlinarith [Real.pi_pos]
+  exact Nat.cast_eq_zero.mp hIntZero
+
+def bcds_H1 : SchreierUnfolding 7 where
+  σa := Equiv.swap 0 1 * Equiv.swap 2 3
+  σb := Equiv.swap 1 2 * Equiv.swap 4 5
+  σc := Equiv.swap 2 4 * Equiv.swap 5 6
+  inv_a := by decide
+  inv_b := by decide
+  inv_c := by decide
+
+def bcds_H2 : SchreierUnfolding 7 where
+  σa := Equiv.swap 0 1 * Equiv.swap 2 3
+  σb := Equiv.swap 1 2 * Equiv.swap 4 5
+  σc := Equiv.swap 3 4 * Equiv.swap 5 6
+  inv_a := by decide
+  inv_b := by decide
+  inv_c := by decide
+
+theorem bcds_H1_corner_order :
+    ((bcds_H1.σa * bcds_H1.σb) ^ 4) 0 = 0 ∧
+    (bcds_H1.σa * bcds_H1.σb) 0 ≠ 0 ∧
+    ((bcds_H1.σa * bcds_H1.σb) ^ 2) 0 ≠ 0 := by
+  decide
+
+theorem bcds_non_conjugate_corner_cycles :
+    ((bcds_H1.σb * bcds_H1.σc) ^ 5) 1 = 1 ∧
+    ((bcds_H2.σb * bcds_H2.σc) ^ 5) 1 ≠ 1 := by
+  decide
+
+end ConvexObstruction
