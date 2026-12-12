@@ -38,15 +38,16 @@ theorem no_interior_vertex_in_euclidean_seven_unfolding
   unfold BaseTriangle.IsEuclidean at hEuc
   rw [hEuc, hPoly, hV] at hTot
   -- (9 - 2) * π + 2 * π * interior = 7 * π
-  -- Normalize the constant so linarith sees it cleanly
-  have hNorm : (9 : ℝ) - 2 = 7 := by norm_num
-  have hTot' : 7 * Real.pi + 2 * Real.pi * (B.interior_vertices : ℝ) = 7 * Real.pi := by
-    rw [← hNorm] at hTot
-    convert hTot using 1 <;> ring
-  have hCancel : 2 * Real.pi * (B.interior_vertices : ℝ) = 0 := by
-    linarith [hTot']
-  have hZero : (B.interior_vertices : ℝ) = 0 := by
-    nlinarith [Real.pi_pos, hCancel]
+  -- Explicitly: 7 * π + 2 * π * interior = 7 * π
+  have h7 : (9 : ℝ) - 2 = 7 := by norm_num
+  have hEq : 7 * Real.pi + 2 * Real.pi * (B.interior_vertices : ℝ) = 7 * Real.pi := by
+    calc
+      7 * Real.pi + 2 * Real.pi * (B.interior_vertices : ℝ)
+          = ((9 : ℝ) - 2) * Real.pi + 2 * Real.pi * (B.interior_vertices : ℝ) := by rw [h7]
+        _ = (B.interior_vertices : ℝ) * 0 + 7 * Real.pi := by linarith [hTot]
+        _ = 7 * Real.pi := by ring
+  have hCancel : 2 * Real.pi * (B.interior_vertices : ℝ) = 0 := by linarith [hEq]
+  have hZero : (B.interior_vertices : ℝ) = 0 := by nlinarith [Real.pi_pos, hCancel]
   exact Nat.cast_eq_zero.mp hZero
 
 def bcds_H1 : SchreierUnfolding 7 where

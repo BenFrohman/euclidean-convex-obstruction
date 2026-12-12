@@ -3,16 +3,15 @@ Copyright (c) 2026 Benjamin Stanley Frohman. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Benjamin Stanley Frohman
 -/
-module
-public import EuclideanConvexObstruction.Gassmann7
-public import Mathlib.Data.Matrix.Basic
-public import Mathlib.Data.Matrix.Kronecker
-public import Mathlib.LinearAlgebra.Matrix.Permutation
-public import Mathlib.Logic.Equiv.Fin.Basic
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-public import Mathlib.Tactic.FinCases
-@[expose] public section
+import EuclideanConvexObstruction.Gassmann7
+import Mathlib.Data.Matrix.Basic
+import Mathlib.LinearAlgebra.Matrix.Kronecker
+import Mathlib.LinearAlgebra.Matrix.Permutation
+import Mathlib.Logic.Equiv.Fin.Basic
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import Mathlib.Tactic.FinCases
+
 namespace ConvexObstruction
 
 open Matrix Real
