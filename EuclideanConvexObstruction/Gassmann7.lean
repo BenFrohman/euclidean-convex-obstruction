@@ -3,12 +3,11 @@ Copyright (c) 2026 Benjamin Stanley Frohman. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Benjamin Stanley Frohman
 -/
-module
-public import EuclideanConvexObstruction.Basic
-public import Mathlib.GroupTheory.Perm.Fin
-public import Mathlib.Data.Fintype.Card
-public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-@[expose] public section
+import EuclideanConvexObstruction.Basic
+import Mathlib.GroupTheory.Perm.Fin
+import Mathlib.Data.Fintype.Card
+import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+
 namespace ConvexObstruction
 
 structure SchreierUnfolding (k : ℕ) where
@@ -37,14 +36,18 @@ theorem no_interior_vertex_in_euclidean_seven_unfolding
   have hTot := B.total_tile_angle
   have hPoly := B.polygon_angle_sum_law
   unfold BaseTriangle.IsEuclidean at hEuc
-  rw [hEuc] at hTot
-  rw [hPoly, hV] at hTot
-  push_cast at hTot
+  rw [hEuc, hPoly, hV] at hTot
+  -- (9 - 2) * π + 2 * π * interior = 7 * π
+  -- Normalize the constant so linarith sees it cleanly
+  have hNorm : (9 : ℝ) - 2 = 7 := by norm_num
+  have hTot' : 7 * Real.pi + 2 * Real.pi * (B.interior_vertices : ℝ) = 7 * Real.pi := by
+    rw [← hNorm] at hTot
+    convert hTot using 1 <;> ring
   have hCancel : 2 * Real.pi * (B.interior_vertices : ℝ) = 0 := by
-    linarith
-  have hIntZero : (B.interior_vertices : ℝ) = 0 := by
-    nlinarith [Real.pi_pos]
-  exact Nat.cast_eq_zero.mp hIntZero
+    linarith [hTot']
+  have hZero : (B.interior_vertices : ℝ) = 0 := by
+    nlinarith [Real.pi_pos, hCancel]
+  exact Nat.cast_eq_zero.mp hZero
 
 def bcds_H1 : SchreierUnfolding 7 where
   σa := Equiv.swap 0 1 * Equiv.swap 2 3
