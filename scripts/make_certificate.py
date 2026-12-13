@@ -36,14 +36,18 @@ commit = os.environ.get("GITHUB_SHA") or sh("git", "rev-parse", "HEAD")
 manifest = json.load(open("lake-manifest.json", encoding="utf-8"))
 mathlib = next((p["rev"] for p in manifest["packages"] if p["name"] == "mathlib"), "unknown")
 verify, prints, banned, build = rd("verify-axioms.log"), rd("print-axioms.log"), rd("banned-keywords.log"), rd("lake-build.log")
+checker, manifest_sha = rd("leanchecker.log"), rd("lake-manifest.sha256").strip()
 
 steps = {
     "lake_build": outcome("OUT_BUILD"),
     "verify_axioms": outcome("OUT_VERIFY"),
     "print_axioms": outcome("OUT_PRINT"),
     "banned_keywords": outcome("OUT_BANNED"),
+    "leanchecker": outcome("OUT_LEANCHECKER"),
+    "lake_manifest_bundle": outcome("OUT_MANIFEST"),
 }
 n_pass = sum(1 for l in verify.splitlines() if l.startswith("[PASS]"))
+n_checked = sum(1 for l in checker.splitlines() if l.startswith("[OK]"))
 no_sorry = "sorryAx" not in verify and "sorryAx" not in prints and "declaration uses 'sorry'" not in build
 cert = {
     "repository": os.environ.get("GITHUB_REPOSITORY", ""),
@@ -52,6 +56,8 @@ cert = {
     "lean_toolchain_file": Path("lean-toolchain").read_text().strip(),
     "lean_version": sh("lean", "--version"),
     "mathlib_rev": mathlib,
+    "lake_manifest_sha256": manifest_sha.split()[0] if manifest_sha else "unavailable",
+    "leanchecker_modules_ok": n_checked,
     "step_outcomes": steps,
     "verify_axioms_theorems_passed": n_pass,
     "no_sorry": no_sorry,
@@ -71,12 +77,16 @@ txt = [
     f"VerifyAxioms:    {steps['verify_axioms']} ({n_pass} [PASS] lines)",
     f"#print axioms:   {steps['print_axioms']}",
     f"Banned keywords: {steps['banned_keywords']}",
+    f"leanchecker:     {steps['leanchecker']} ({n_checked} modules [OK])",
+    f"lake-manifest:   {cert['lake_manifest_sha256']}",
     f"No sorry:        {no_sorry}",
     f"OVERALL:         {'PASS' if cert['all_steps_success'] else 'FAIL'}",
     "",
     "=== VerifyAxioms.lean output ===", verify.rstrip(),
     "", "=== PrintAxioms.lean (#print axioms) output ===", prints.rstrip(),
-    "", "=== Banned-keyword check ===", banned.rstrip(), "",
+    "", "=== Banned-keyword check ===", banned.rstrip(),
+    "", "=== leanchecker kernel replay ===", checker.rstrip(),
+    "", "=== lake-manifest.json sha256 ===", manifest_sha, "",
 ]
 (B / "kernel-certificate.txt").write_text("\n".join(txt))
 
@@ -87,8 +97,10 @@ print(f"- Toolchain: `{cert['lean_toolchain_file']}` ({cert['lean_version']})")
 print(f"- Mathlib rev: `{mathlib}`")
 for k, v in steps.items():
     print(f"- {k}: **{v}**")
+print(f"- leanchecker modules replayed OK: **{n_checked}**")
+print(f"- lake-manifest.json sha256: `{cert['lake_manifest_sha256']}`")
 print(f"- No sorry: **{no_sorry}**")
 print(f"- Overall: **{'PASS' if cert['all_steps_success'] else 'FAIL'}**\n")
-for title, body in (("VerifyAxioms.lean output", verify), ("#print axioms output", prints), ("Banned-keyword check", banned)):
+for title, body in (("VerifyAxioms.lean output", verify), ("#print axioms output", prints), ("Banned-keyword check", banned), ("leanchecker kernel replay", checker)):
     print(f"### {title}\n{fence}\n{body.rstrip() or '(not produced)'}\n{fence}\n")
 sys.exit(0)

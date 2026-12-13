@@ -58,6 +58,19 @@ jobs:
           lake env lean PrintAxioms.lean 2>&1 | tee ci-bundle/print-axioms.log
           python3 scripts/check_print_axioms.py ci-bundle/print-axioms.log ci-bundle/verify-axioms.log 2>&1 | tee -a ci-bundle/print-axioms.log
 
+      - name: Kernel replay of every project module (leanchecker)
+        id: leanchecker
+        run: |
+          set -o pipefail
+          python3 scripts/run_leanchecker.py 2>&1 | tee ci-bundle/leanchecker.log
+
+      - name: Bundle lake-manifest.json and its SHA-256
+        id: manifest
+        run: |
+          set -o pipefail
+          cp lake-manifest.json ci-bundle/lake-manifest.json
+          sha256sum lake-manifest.json | tee ci-bundle/lake-manifest.sha256
+
       - name: Check for sorry, admit, native_decide, and axiom declarations
         id: banned
         run: |
@@ -71,6 +84,8 @@ jobs:
           OUT_VERIFY: ${{ steps.verify.outcome }}
           OUT_PRINT: ${{ steps.print.outcome }}
           OUT_BANNED: ${{ steps.banned.outcome }}
+          OUT_LEANCHECKER: ${{ steps.leanchecker.outcome }}
+          OUT_MANIFEST: ${{ steps.manifest.outcome }}
         run: python3 scripts/make_certificate.py >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload verification bundle
