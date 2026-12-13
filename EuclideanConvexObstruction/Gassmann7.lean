@@ -3,10 +3,12 @@ Copyright (c) 2026 Benjamin Stanley Frohman. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Benjamin Stanley Frohman
 -/
-import EuclideanConvexObstruction.Basic
-import Mathlib.GroupTheory.Perm.Fin
-import Mathlib.Data.Fintype.Card
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+module
+public import EuclideanConvexObstruction.Basic
+public import Mathlib.GroupTheory.Perm.Fin
+public import Mathlib.Data.Fintype.Card
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+@[expose] public section
 
 namespace ConvexObstruction
 
@@ -38,9 +40,11 @@ theorem no_interior_vertex_in_euclidean_seven_unfolding
   unfold BaseTriangle.IsEuclidean at hEuc
   rw [hEuc, hPoly, hV] at hTot
   -- hTot : (↑9 - 2) * π + 2 * π * interior = ↑7 * π
-  -- Just use nlinarith on the known equality; it handles the arithmetic.
+  -- Normalize the `Nat.cast` numerals `↑9` and `↑7` to `9` and `7` first,
+  -- so that `linarith` sees `(9 - 2) * π = 7 * π` and cancels.
+  push_cast at hTot
   have hCancel : 2 * Real.pi * (B.interior_vertices : ℝ) = 0 := by
-    nlinarith [hTot, Real.pi_pos]
+    linarith [hTot]
   have hZero : (B.interior_vertices : ℝ) = 0 := by
     nlinarith [Real.pi_pos, hCancel]
   exact Nat.cast_eq_zero.mp hZero

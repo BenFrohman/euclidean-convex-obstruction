@@ -9,7 +9,7 @@ import Lean.Util.CollectAxioms
 open Lean Elab Command
 
 def allowedAxioms : List Name :=
-  [propext, Classical.choice, ``Quot.sound]
+  [``propext, ``Classical.choice, ``Quot.sound]
 
 #eval show CommandElabM Unit from do
   let targets := [

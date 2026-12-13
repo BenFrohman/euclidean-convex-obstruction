@@ -3,15 +3,18 @@ Copyright (c) 2026 Benjamin Stanley Frohman. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Benjamin Stanley Frohman
 -/
-import EuclideanConvexObstruction.Gassmann7
-import Mathlib.Data.Matrix.Basic
-import Mathlib.LinearAlgebra.Matrix.Kronecker
-import Mathlib.LinearAlgebra.Matrix.Permutation
-import Mathlib.Logic.Equiv.Fin.Basic
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-import Mathlib.Tactic.FinCases
 
+module
+public import EuclideanConvexObstruction.Gassmann7
+public import Mathlib.Data.Matrix.Basic
+public import Mathlib.LinearAlgebra.Matrix.Kronecker
+public import Mathlib.LinearAlgebra.Matrix.Permutation
+public import Mathlib.Logic.Equiv.Fin.Basic
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import Mathlib.Tactic.FinCases
+
+@[expose] public section
 namespace ConvexObstruction
 
 open Matrix Real
@@ -41,13 +44,14 @@ theorem liftBlockReflection_sq {k : ℕ} {σ : Equiv.Perm (Fin k)} (hσ : σ * �
   unfold liftBlockReflection
   rw [← Matrix.mul_kronecker_mul]
   have hPerm : σ.permMatrix ℝ * σ.permMatrix ℝ = 1 := by
-    rw [← Equiv.Perm.permMatrix_mul, hσ, Equiv.Perm.permMatrix_one]
+    rw [← Matrix.permMatrix_mul, hσ, Matrix.permMatrix_one]
   rw [hPerm, reflection2x2_sq, Matrix.one_kronecker_one]
 
 /-- Reindex so the block layout matches Fin (2*k). -/
 noncomputable def blockReflectionMatrix (k : ℕ) (σ : Equiv.Perm (Fin k)) (θ : ℝ) :
     Matrix (Fin (2 * k)) (Fin (2 * k)) ℝ :=
-  Matrix.reindex finProdFinEquiv.symm finProdFinEquiv.symm (liftBlockReflection σ θ)
+  Matrix.reindex (finProdFinEquiv.trans (finCongr (Nat.mul_comm k 2)))
+    (finProdFinEquiv.trans (finCongr (Nat.mul_comm k 2))) (liftBlockReflection σ θ)
 
 noncomputable def blockReflection8x8 (σ : Equiv.Perm (Fin 4)) (θ : ℝ) :
     Matrix (Fin 8) (Fin 8) ℝ :=
@@ -64,17 +68,23 @@ noncomputable def blockReflection14x14 (σ : Equiv.Perm (Fin 7)) (θ : ℝ) :
 theorem blockReflection8x8_sq {σ : Equiv.Perm (Fin 4)} (hσ : σ * σ = 1) (θ : ℝ) :
     blockReflection8x8 σ θ * blockReflection8x8 σ θ = 1 := by
   unfold blockReflection8x8 blockReflectionMatrix
-  rw [Matrix.reindex_mul, liftBlockReflection_sq hσ θ, Matrix.reindex_one]
+  simp only [Matrix.reindex_apply]
+  rw [Matrix.submatrix_mul_equiv, liftBlockReflection_sq hσ θ,
+    Matrix.submatrix_one_equiv]
 
 theorem blockReflection12x12_sq {σ : Equiv.Perm (Fin 6)} (hσ : σ * σ = 1) (θ : ℝ) :
     blockReflection12x12 σ θ * blockReflection12x12 σ θ = 1 := by
   unfold blockReflection12x12 blockReflectionMatrix
-  rw [Matrix.reindex_mul, liftBlockReflection_sq hσ θ, Matrix.reindex_one]
+  simp only [Matrix.reindex_apply]
+  rw [Matrix.submatrix_mul_equiv, liftBlockReflection_sq hσ θ,
+    Matrix.submatrix_one_equiv]
 
 theorem blockReflection14x14_sq {σ : Equiv.Perm (Fin 7)} (hσ : σ * σ = 1) (θ : ℝ) :
     blockReflection14x14 σ θ * blockReflection14x14 σ θ = 1 := by
   unfold blockReflection14x14 blockReflectionMatrix
-  rw [Matrix.reindex_mul, liftBlockReflection_sq hσ θ, Matrix.reindex_one]
+  simp only [Matrix.reindex_apply]
+  rw [Matrix.submatrix_mul_equiv, liftBlockReflection_sq hσ θ,
+    Matrix.submatrix_one_equiv]
 
 theorem bcds_H1_block14_involutions (θa θb θc : ℝ) :
     blockReflection14x14 bcds_H1.σa θa * blockReflection14x14 bcds_H1.σa θa = 1 ∧
