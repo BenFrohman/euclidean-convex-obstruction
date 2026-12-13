@@ -1,0 +1,70 @@
+name: Lean build and axiom audit
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o /tmp/elan-init.sh
+          sh /tmp/elan-init.sh -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Install the pinned toolchain
+        run: |
+          elan toolchain install "$(cat lean-toolchain)"
+          lean --version
+          lake --version
+
+      - name: Fetch Mathlib cache
+        run: lake exe cache get
+
+      - name: Build
+        run: lake build 2>&1 | tee build.log
+
+      - name: Verify axioms
+        run: |
+          set -o pipefail
+          lake env lean VerifyAxioms.lean 2>&1 | tee axioms.log
+          grep -q '^\[SUMMARY\]' axioms.log
+          if grep -Eq '(^|[^A-Za-z])sorry|AUDIT FAILED' axioms.log; then
+            echo "axiom audit reported a failure"
+            exit 1
+          fi
+
+      - name: Check for sorry, admit, native_decide, and axiom declarations
+        run: python3 scripts/check_banned.py 2>&1 | tee banned.log
+
+      - name: Verification summary
+        if: always()
+        run: |
+          {
+            echo "## Verification summary"
+            echo ""
+            echo "- Commit: `$(git rev-parse HEAD)`"
+            echo "- Toolchain: `$(cat lean-toolchain)` ($(lean --version 2>/dev/null || echo 'lean unavailable'))"
+            mathlib_rev="$(python3 -c "import json;print(next(p['rev'] for p in json.load(open('lake-manifest.json'))['packages'] if p['name']=='mathlib'))")"
+            echo "- Mathlib rev: `$mathlib_rev`"
+            echo ""
+            echo "### VerifyAxioms.lean output"
+            echo '```'
+            cat axioms.log 2>/dev/null || echo "(not produced)"
+            echo '```'
+            echo ""
+            echo "### Banned-keyword check"
+            echo '```'
+            cat banned.log 2>/dev/null || echo "(not produced)"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
