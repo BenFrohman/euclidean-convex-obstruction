@@ -1,0 +1,83 @@
+name: Lean build and axiom audit
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create ci-bundle directory
+        run: mkdir -p ci-bundle
+
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o /tmp/elan-init.sh
+          sh /tmp/elan-init.sh -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Install the pinned toolchain
+        run: |
+          elan toolchain install "$(cat lean-toolchain)"
+          lean --version
+          lake --version
+
+      - name: Fetch Mathlib cache
+        run: lake exe cache get
+
+      - name: Build
+        id: build
+        run: |
+          set -o pipefail
+          lake build 2>&1 | tee ci-bundle/lake-build.log
+
+      - name: Verify axioms (VerifyAxioms.lean)
+        id: verify
+        run: |
+          set -o pipefail
+          lake env lean VerifyAxioms.lean 2>&1 | tee ci-bundle/verify-axioms.log
+          grep -q '^\[SUMMARY\]' ci-bundle/verify-axioms.log
+          if grep -Eq '(^|[^A-Za-z])sorry|AUDIT FAILED' ci-bundle/verify-axioms.log; then
+            echo "axiom audit reported a failure"
+            exit 1
+          fi
+
+      - name: Explicit #print axioms double-check (PrintAxioms.lean)
+        id: print
+        run: |
+          set -o pipefail
+          lake env lean PrintAxioms.lean 2>&1 | tee ci-bundle/print-axioms.log
+          python3 scripts/check_print_axioms.py ci-bundle/print-axioms.log ci-bundle/verify-axioms.log 2>&1 | tee -a ci-bundle/print-axioms.log
+
+      - name: Check for sorry, admit, native_decide, and axiom declarations
+        id: banned
+        run: |
+          set -o pipefail
+          python3 scripts/check_banned.py 2>&1 | tee ci-bundle/banned-keywords.log
+
+      - name: Generate certificate and summary from this run
+        if: always()
+        env:
+          OUT_BUILD: ${{ steps.build.outcome }}
+          OUT_VERIFY: ${{ steps.verify.outcome }}
+          OUT_PRINT: ${{ steps.print.outcome }}
+          OUT_BANNED: ${{ steps.banned.outcome }}
+        run: python3 scripts/make_certificate.py >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload verification bundle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lean-verification-bundle-${{ github.sha }}
+          path: ci-bundle/
+          retention-days: 90
+          if-no-files-found: error
