@@ -1,0 +1,33 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using these metadata, and cite the exact commit."
+title: "euclidean-convex-obstruction"
+type: software
+authors:
+  - family-names: Frohman
+    given-names: Benjamin Stanley
+    orcid: "https://orcid.org/0009-0006-7068-3718"
+    affiliation: "Independent Researcher, Texas, United States"
+repository-code: "https://github.com/BenFrohman/euclidean-convex-obstruction"
+url: "https://github.com/BenFrohman/euclidean-convex-obstruction"
+license: Apache-2.0
+abstract: >-
+  A Lean 4 / Mathlib development (toolchain leanprover/lean4:v4.37.0-rc2) of an
+  angle-budget obstruction for triangle tilings. Tile unfoldings are modeled as
+  lists of vertex angle multiplicities (n_alpha, n_beta, n_gamma), not as planar
+  embeddings of triangles. Proved: if some vertex has all three angle types and at
+  least four tiles, the Euclidean angle sum at that vertex exceeds pi, so that
+  vertex is reflex and the unfolding is not convex (the existence of such a packing
+  vertex is a hypothesis); a Euclidean 7-tile unfolding with a 9-gon boundary has no
+  interior vertex (the polygon angle-sum law and the 9-gon boundary are structure
+  fields, not derived from geometry); in the hyperbolic (pi/7, pi/7, pi/7) triangle
+  every vertex with at most 7 tiles is convex (the bound is a hypothesis). The
+  Schreier-unfolding permutations bcds_H1 / bcds_H2 and the block reflections are
+  standalone verified lemmas that are not wired into the main theorem. All theorems
+  are checked with only the standard axioms propext, Classical.choice and
+  Quot.sound; the CI replays the build with the Lean kernel checker.
+keywords:
+  - Lean 4
+  - Mathlib
+  - formal verification
+  - triangle tilings
+  - convex unfoldings
