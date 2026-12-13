@@ -37,13 +37,13 @@ theorem no_interior_vertex_in_euclidean_seven_unfolding
   have hPoly := B.polygon_angle_sum_law
   unfold BaseTriangle.IsEuclidean at hEuc
   rw [hEuc, hPoly, hV] at hTot
-  -- (9 - 2) * π + 2 * π * interior = 7 * π
-  have h7 : (9 : ℝ) - 2 = 7 := by norm_num
+  -- hTot : (↑9 - 2) * π + 2 * π * interior = ↑7 * π
+  have h7 : (↑9 - 2) = 7 := by norm_num
   have hCancel : 2 * Real.pi * (B.interior_vertices : ℝ) = 0 := by
     calc
       2 * Real.pi * (B.interior_vertices : ℝ)
-          = (((9 : ℝ) - 2) * Real.pi + 2 * Real.pi * (B.interior_vertices : ℝ)) - ((9 : ℝ) - 2) * Real.pi := by ring
-        _ = 7 * Real.pi - ((9 : ℝ) - 2) * Real.pi := by rw [hTot]
+          = ((↑9 - 2) * Real.pi + 2 * Real.pi * (B.interior_vertices : ℝ)) - (↑9 - 2) * Real.pi := by ring
+        _ = ↑7 * Real.pi - (↑9 - 2) * Real.pi := by rw [hTot]
         _ = 7 * Real.pi - 7 * Real.pi := by rw [h7]
         _ = 0 := by ring
   have hZero : (B.interior_vertices : ℝ) = 0 := by
