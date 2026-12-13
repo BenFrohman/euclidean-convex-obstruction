@@ -38,14 +38,9 @@ theorem no_interior_vertex_in_euclidean_seven_unfolding
   unfold BaseTriangle.IsEuclidean at hEuc
   rw [hEuc, hPoly, hV] at hTot
   -- hTot : (↑9 - 2) * π + 2 * π * interior = ↑7 * π
-  have h7 : (↑9 - 2) = 7 := by norm_num
+  -- Just use nlinarith on the known equality; it handles the arithmetic.
   have hCancel : 2 * Real.pi * (B.interior_vertices : ℝ) = 0 := by
-    calc
-      2 * Real.pi * (B.interior_vertices : ℝ)
-          = ((↑9 - 2) * Real.pi + 2 * Real.pi * (B.interior_vertices : ℝ)) - (↑9 - 2) * Real.pi := by ring
-        _ = ↑7 * Real.pi - (↑9 - 2) * Real.pi := by rw [hTot]
-        _ = 7 * Real.pi - 7 * Real.pi := by rw [h7]
-        _ = 0 := by ring
+    nlinarith [hTot, Real.pi_pos]
   have hZero : (B.interior_vertices : ℝ) = 0 := by
     nlinarith [Real.pi_pos, hCancel]
   exact Nat.cast_eq_zero.mp hZero
