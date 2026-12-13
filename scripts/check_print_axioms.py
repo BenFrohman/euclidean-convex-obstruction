@@ -17,8 +17,7 @@ ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
 def main() -> int:
     text = open(sys.argv[1], encoding="utf-8").read()
     # Lean wraps long axiom lists onto indented continuation lines; rejoin them.
-    text = re.sub(r"
-(?=[ 	])", "", text)
+    text = re.sub(r"\n(?=[ \t])", "", text)
     seen = {}
     bad = 0
     for line in text.splitlines():
