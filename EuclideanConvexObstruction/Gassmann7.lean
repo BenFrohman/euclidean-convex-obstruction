@@ -3,11 +3,12 @@ Copyright (c) 2026 Benjamin Stanley Frohman. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Benjamin Stanley Frohman
 -/
-import EuclideanConvexObstruction.Basic
-import Mathlib.GroupTheory.Perm.Fin
-import Mathlib.Data.Fintype.Card
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-
+module
+public import EuclideanConvexObstruction.Basic
+public import Mathlib.GroupTheory.Perm.Fin
+public import Mathlib.Data.Fintype.Card
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+@[expose] public section
 namespace ConvexObstruction
 
 structure SchreierUnfolding (k : ℕ) where
@@ -37,13 +38,12 @@ theorem no_interior_vertex_in_euclidean_seven_unfolding
   have hPoly := B.polygon_angle_sum_law
   unfold BaseTriangle.IsEuclidean at hEuc
   rw [hEuc, hPoly, hV] at hTot
-  -- hTot : (↑9 - 2) * π + 2 * π * interior = ↑7 * π
-  -- Just use nlinarith on the known equality; it handles the arithmetic.
-  have hCancel : 2 * Real.pi * (B.interior_vertices : ℝ) = 0 := by
-    nlinarith [hTot, Real.pi_pos]
-  have hZero : (B.interior_vertices : ℝ) = 0 := by
-    nlinarith [Real.pi_pos, hCancel]
-  exact Nat.cast_eq_zero.mp hZero
+  -- hTot : ((9 : ℕ) - 2) * π + 2 * π * interior = (7 : ℕ) * π ; normalise the ℕ-casts.
+  push_cast at hTot
+  have hCancel : 2 * Real.pi * (B.interior_vertices : ℝ) = 0 := by linarith
+  have h2pi : (2 * Real.pi : ℝ) ≠ 0 := by positivity
+  have hZero : (B.interior_vertices : ℝ) = 0 := (mul_eq_zero.mp hCancel).resolve_left h2pi
+  exact_mod_cast hZero
 
 def bcds_H1 : SchreierUnfolding 7 where
   σa := Equiv.swap 0 1 * Equiv.swap 2 3
