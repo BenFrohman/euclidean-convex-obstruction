@@ -39,12 +39,15 @@ noncomputable def liftBlockReflection {k : ℕ} (σ : Equiv.Perm (Fin k)) (θ : 
 theorem liftBlockReflection_sq {k : ℕ} {σ : Equiv.Perm (Fin k)} (hσ : σ * σ = 1) (θ : ℝ) :
     liftBlockReflection σ θ * liftBlockReflection σ θ = 1 := by
   unfold liftBlockReflection
-  rw [← Matrix.mul_kronecker_mul, ← Equiv.Perm.permMatrix_mul, hσ,
-      Equiv.Perm.permMatrix_one, reflection2x2_sq, Matrix.one_kronecker_one]
+  rw [← Matrix.mul_kronecker_mul]
+  have hPerm : σ.permMatrix ℝ * σ.permMatrix ℝ = 1 := by
+    rw [← Equiv.Perm.permMatrix_mul, hσ, Equiv.Perm.permMatrix_one]
+  rw [hPerm, reflection2x2_sq, Matrix.one_kronecker_one]
 
+/-- Reindex so the block layout matches Fin (2*k). -/
 noncomputable def blockReflectionMatrix (k : ℕ) (σ : Equiv.Perm (Fin k)) (θ : ℝ) :
     Matrix (Fin (2 * k)) (Fin (2 * k)) ℝ :=
-  Matrix.reindex finProdFinEquiv finProdFinEquiv (liftBlockReflection σ θ)
+  Matrix.reindex finProdFinEquiv.symm finProdFinEquiv.symm (liftBlockReflection σ θ)
 
 noncomputable def blockReflection8x8 (σ : Equiv.Perm (Fin 4)) (θ : ℝ) :
     Matrix (Fin 8) (Fin 8) ℝ :=
@@ -61,17 +64,17 @@ noncomputable def blockReflection14x14 (σ : Equiv.Perm (Fin 7)) (θ : ℝ) :
 theorem blockReflection8x8_sq {σ : Equiv.Perm (Fin 4)} (hσ : σ * σ = 1) (θ : ℝ) :
     blockReflection8x8 σ θ * blockReflection8x8 σ θ = 1 := by
   unfold blockReflection8x8 blockReflectionMatrix
-  rw [← Matrix.reindex_mul, liftBlockReflection_sq hσ θ, Matrix.reindex_one]
+  rw [Matrix.reindex_mul, liftBlockReflection_sq hσ θ, Matrix.reindex_one]
 
 theorem blockReflection12x12_sq {σ : Equiv.Perm (Fin 6)} (hσ : σ * σ = 1) (θ : ℝ) :
     blockReflection12x12 σ θ * blockReflection12x12 σ θ = 1 := by
   unfold blockReflection12x12 blockReflectionMatrix
-  rw [← Matrix.reindex_mul, liftBlockReflection_sq hσ θ, Matrix.reindex_one]
+  rw [Matrix.reindex_mul, liftBlockReflection_sq hσ θ, Matrix.reindex_one]
 
 theorem blockReflection14x14_sq {σ : Equiv.Perm (Fin 7)} (hσ : σ * σ = 1) (θ : ℝ) :
     blockReflection14x14 σ θ * blockReflection14x14 σ θ = 1 := by
   unfold blockReflection14x14 blockReflectionMatrix
-  rw [← Matrix.reindex_mul, liftBlockReflection_sq hσ θ, Matrix.reindex_one]
+  rw [Matrix.reindex_mul, liftBlockReflection_sq hσ θ, Matrix.reindex_one]
 
 theorem bcds_H1_block14_involutions (θa θb θc : ℝ) :
     blockReflection14x14 bcds_H1.σa θa * blockReflection14x14 bcds_H1.σa θa = 1 ∧
