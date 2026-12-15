@@ -1,0 +1,834 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{fontspec}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{fvextra}
+\usepackage{longtable,booktabs,array}
+\usepackage{xcolor}
+\usepackage{xurl}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage{newunicodechar}
+\setmonofont{DejaVu Sans Mono}[Scale=0.82]
+\newfontfamily\leanfont{DejaVu Sans Mono}[Scale=0.80]
+\fvset{formatcom=\leanfont,breaklines=true,frame=single,framesep=2mm,rulecolor=\color{black!30},tabsize=2}
+\newcommand{\lean}[1]{\texttt{#1}}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{doi:#1}}
+\newcommand{\zenodoDOI}{10.5281/zenodo.25224140}
+
+\title{Angle-Budget Obstructions for Triangle Unfoldings:\\
+A Kernel-Certified Lean~4 Formalization of a Euclidean\\
+Reflex-Vertex Lemma, a Seven-Tile Interior-Vertex Count\\
+and a Hyperbolic $(\pi/7,\pi/7,\pi/7)$ Escape}
+\author{Benjamin Stanley Frohman\\[2pt]
+\small Independent Researcher, Texas, United States\\
+\small ORCID: \href{https://orcid.org/0009-0006-7068-3718}{0009-0006-7068-3718}}
+\date{December 15, 2026}
+
+\begin{document}
+\sloppy\emergencystretch=3em
+\maketitle
+
+\begin{abstract}
+We present a Lean~4 / Mathlib development, \lean{euclidean-convex-obstruction}, of an angle-budget obstruction for unfoldings of copies of one triangle. Everything is checked by the Lean kernel with only the standard axioms \lean{propext}, \lean{Classical.choice} and \lean{Quot.sound}: 21 theorems and 20 definitions, with no \lean{sorry}. The scope is deliberately narrow and is stated here exactly as Lean states it. A \lean{TileUnfolding} is \emph{not} a geometric object: it is a number of vertices together with a list of vertex angle multiplicities $(n_\alpha,n_\beta,n_\gamma)$, and it carries no planar embedding, adjacency or tiling. Within this model we prove: (i)~for a Euclidean base triangle, a vertex with $n_\alpha,n_\beta,n_\gamma\ge1$ and $n_\alpha+n_\beta+n_\gamma\ge4$ has angle sum strictly greater than $\pi$, so it is reflex (\lean{reflex\_vertex\_of\_excess\_multiplicity}); (ii)~consequently, if an unfolding has such a vertex (an \emph{explicit hypothesis}), it is not convex (\lean{no\_convex\_euclidean\_packing}); (iii)~for a structure \lean{GlobalAngleBudget T 7} over a Euclidean triangle, whose total-angle identity, polygon angle-sum law $(V-2)\pi$ and $9$-gon boundary condition are \emph{fields of the structure, that is, hypotheses}, the number of interior vertices is zero (\lean{no\_interior\_vertex\_in\_euclidean\_seven\_unfolding}); and (iv)~for the hyperbolic triangle with angles $(\pi/7,\pi/7,\pi/7)$, an unfolding in which every vertex carries at most $7$ tiles (an \emph{explicit hypothesis}) is convex, while the vertex $(2,1,1)$ is reflex in every Euclidean triangle and strictly convex in the hyperbolic one. Further standalone lemmas concern two explicit involution triples on $\{0,\dots,6\}$ (\lean{bcds\_H1}, \lean{bcds\_H2}) and block reflection matrices that square to the identity; they are not connected to the other theorems. We do \emph{not} claim a classification of convex tilings, a geometric proof that unfoldings of seven triangles have a $9$-gon boundary, or any statement about actual planar tilings or Laplace spectra. The build is pinned to Lean \lean{v4.37.0-rc2} and Mathlib revision \lean{1748a52}, at repository commit \lean{7afcd9c}, with a green continuous-integration run, a CI-generated axiom audit and a kernel replay of all 6 modules.
+\end{abstract}
+
+\section{Introduction}
+
+\paragraph{Context.} A planar domain that is a union of congruent copies of one triangle, glued along edges (an \emph{unfolding} of the triangle), has at each boundary or interior vertex an angle that is a nonnegative integer combination of the three triangle angles. The Lean development below is organized around this kind of angle bookkeeping. The following literature, in which unions of congruent copies of one triangle occur, is background only. Kac asked whether one can hear the shape of a drum~\cite{Kac1966}; Gordon, Webb and Wolpert answered negatively by constructing a pair of non-isometric isospectral simply connected plane domains using an extension of Sunada's theorem~\cite{GWW1992,GWW1992b}; Sunada's theorem~\cite{Sunada1985} builds on the group-theoretic condition introduced by Gassmann in 1926~\cite{Gassmann1926}, a pair of non-conjugate subgroups that are almost conjugate; and Buser, Conway, Doyle and Semmler gave a number of further planar isospectral pairs, including examples consisting of seven copies of a triangle, with the group $L_3(2)=\mathrm{PSL}(3,2)$ acting on the points and lines of the Fano plane~\cite{BCDS1994}. An expository account is given by Chapman~\cite{Chapman1995}. The names of the files and permutations in the Lean development (\lean{Gassmann7}, \lean{bcds\_H1}, \lean{bcds\_H2}) evoke this setting.
+
+\paragraph{What the Lean development does and does not do.} It does not formalize Sunada's theorem, Gassmann equivalence, isospectrality, Laplace spectra or any planar geometry. We do not claim that \lean{bcds\_H1} and \lean{bcds\_H2} are the permutation triples of~\cite{BCDS1994}; the Lean statements establish only the properties quoted below. What is formalized is an elementary angle-counting layer: vertex angle sums in terms of multiplicities, a reflex-vertex inequality for Euclidean triangles, a global angle-budget identity for seven tiles under stated hypotheses, and a hyperbolic comparison. Section~\ref{sec:limits} lists the scope limits in full.
+
+\paragraph{Contributions.} This paper describes a Lean~4~\cite{Lean4} development, built on Mathlib~\cite{Mathlib2020}, that
+\begin{enumerate}
+\item defines base triangles, vertex multiplicities and tile unfoldings as plain data (Section~\ref{sec:setting}), with \emph{every} hypothesis stated as an explicit theorem argument or a named structure field;
+\item proves the Euclidean reflex-vertex lemma and the consequent non-convexity statement under the explicit packing hypothesis (Sections~\ref{sec:reflex} and~\ref{sec:packing});
+\item proves that a \lean{GlobalAngleBudget T 7} over a Euclidean triangle has no interior vertices (Section~\ref{sec:seven});
+\item proves convexity of unfoldings of the hyperbolic $(\pi/7,\pi/7,\pi/7)$ triangle under the explicit bound of at most $7$ tiles per vertex, and a one-vertex metric dichotomy (Sections~\ref{sec:hyp7} and~\ref{sec:dichotomy});
+\item records standalone verified lemmas on involutions of $\{0,\dots,6\}$ and block reflection matrices (Section~\ref{sec:standalone});
+\item is verified by continuous integration: a clean \lean{lake build}, a scan for \lean{sorry}, \lean{admit}, \lean{native\_decide} and \lean{axiom} declarations, a CI-generated axiom audit, and a kernel replay of every module (Section~\ref{sec:verif}).
+\end{enumerate}
+
+\section{The formal setting}\label{sec:setting}
+
+All declarations live in the Lean namespace \lean{ConvexObstruction}. Lean code below is quoted verbatim from the source files at commit \nolinkurl{7afcd9c14100eb47c9734785a855bf71fadb9363}, with file names and line numbers; for theorems we quote the statement (with its docstring, if any) up to, but not including, the proof (\lean{:=}). The extraction was done mechanically.
+
+\paragraph{Base triangles and vertex angles} (\lean{Basic.lean}, lines 13--40).
+\begin{Verbatim}
+structure BaseTriangle where
+  α : ℝ
+  β : ℝ
+  γ : ℝ
+  hα : 0 < α
+  hβ : 0 < β
+  hγ : 0 < γ
+
+def BaseTriangle.IsEuclidean (T : BaseTriangle) : Prop :=
+  T.α + T.β + T.γ = Real.pi
+
+def BaseTriangle.IsHyperbolic (T : BaseTriangle) : Prop :=
+  T.α + T.β + T.γ < Real.pi
+
+structure VertexMultiplicity where
+  nα : ℕ
+  nβ : ℕ
+  nγ : ℕ
+
+def VertexMultiplicity.angle (v : VertexMultiplicity) (T : BaseTriangle) : ℝ :=
+  (v.nα : ℝ) * T.α + (v.nβ : ℝ) * T.β + (v.nγ : ℝ) * T.γ
+
+structure TileUnfolding (T : BaseTriangle) (k : ℕ) where
+  num_vertices : ℕ
+  vertices : Fin num_vertices → VertexMultiplicity
+
+def TileUnfolding.IsConvex {T : BaseTriangle} {k : ℕ} (Ω : TileUnfolding T k) : Prop :=
+  ∀ v : Fin Ω.num_vertices, (Ω.vertices v).angle T ≤ Real.pi
+\end{Verbatim}
+
+So a \lean{BaseTriangle} is three positive real numbers (angles), \lean{IsEuclidean} means that they sum to $\pi$, and \lean{IsHyperbolic} that they sum to less than $\pi$. A \lean{VertexMultiplicity} $(n_\alpha,n_\beta,n_\gamma)$ has angle $n_\alpha\alpha+n_\beta\beta+n_\gamma\gamma$ for the triangle $T$. An unfolding is convex when every vertex angle is at most $\pi$.
+
+\paragraph{What a \lean{TileUnfolding} is.} A \lean{TileUnfolding T k} is a natural number \lean{num\_vertices} and a function from \lean{Fin num\_vertices} to \lean{VertexMultiplicity}. The parameter \lean{k} is a \emph{phantom parameter}: it does not constrain the data. There is no planar embedding of triangles, no adjacency, no tiling, and no theorem that any multiplicity list comes from a real unfolding. Every theorem below is a statement about such multiplicity data.
+
+\paragraph{Hypotheses.} Each hypothesis occurs either as an explicit theorem argument or as a named field of a structure that the theorem takes as an argument:
+\begin{center}
+\begin{tabular}{@{}lp{9.5cm}@{}}
+\toprule
+Lean name & Meaning \\
+\midrule
+\lean{hEuc} & \lean{T.IsEuclidean}: the three angles of the base triangle sum to $\pi$ \\
+\lean{hPack} & the existence of a packing vertex: all three multiplicities $\ge1$ and total multiplicity $\ge4$ \\
+\lean{hBound} / \lean{hMax} & the per-vertex tile bound: total multiplicity $\le7$ \\
+\lean{hσ} & \lean{σ * σ = 1}: a permutation is an involution \\
+\lean{B : GlobalAngleBudget T 7} & the three fields \lean{total\_tile\_angle}, \lean{polygon\_angle\_sum\_law}, \lean{boundary\_is\_nine\_gon}, all taken as hypotheses \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{The Euclidean reflex-vertex lemma}\label{sec:reflex}
+\paragraph{\texttt{reflex\_vertex\_of\_excess\_multiplicity}} (\texttt{Basic.lean}, line 42; explicit hypotheses: \texttt{hEuc}, \texttt{hPack})
+\begin{Verbatim}
+theorem reflex_vertex_of_excess_multiplicity
+    {T : BaseTriangle} (hEuc : T.IsEuclidean) (v : VertexMultiplicity)
+    (hPack : 1 ≤ v.nα ∧ 1 ≤ v.nβ ∧ 1 ≤ v.nγ ∧ 4 ≤ v.nα + v.nβ + v.nγ) :
+    Real.pi < v.angle T
+\end{Verbatim}
+
+In words: if the base triangle is Euclidean (\lean{hEuc}) and a vertex has all three angle types present and at least four tiles (\lean{hPack}), then its angle sum is strictly greater than $\pi$. The proof is a case split on which multiplicity is at least $2$, followed by linear arithmetic in $\alpha+\beta+\gamma=\pi$ and positivity of the angles. The statement concerns a single multiplicity triple; nothing here asserts that such a vertex occurs in any tiling.
+
+\section{Non-convexity under a packing vertex}\label{sec:packing}
+\paragraph{\texttt{no\_convex\_euclidean\_packing}} (\texttt{MainTheorem.lean}, line 14; explicit hypotheses: \texttt{hEuc}, \texttt{hPack})
+\begin{Verbatim}
+theorem no_convex_euclidean_packing
+    {T : BaseTriangle} (hEuc : T.IsEuclidean) {k : ℕ}
+    (Ω₁ Ω₂ : TileUnfolding T k)
+    (hPack :
+      (∃ v : Fin Ω₁.num_vertices,
+        1 ≤ (Ω₁.vertices v).nα ∧ 1 ≤ (Ω₁.vertices v).nβ ∧ 1 ≤ (Ω₁.vertices v).nγ ∧
+        4 ≤ (Ω₁.vertices v).nα + (Ω₁.vertices v).nβ + (Ω₁.vertices v).nγ) ∨
+      (∃ v : Fin Ω₂.num_vertices,
+        1 ≤ (Ω₂.vertices v).nα ∧ 1 ≤ (Ω₂.vertices v).nβ ∧ 1 ≤ (Ω₂.vertices v).nγ ∧
+        4 ≤ (Ω₂.vertices v).nα + (Ω₂.vertices v).nβ + (Ω₂.vertices v).nγ)) :
+    ¬ (Ω₁.IsConvex ∧ Ω₂.IsConvex)
+\end{Verbatim}
+
+In words: for a Euclidean base triangle, if \emph{one of} two unfoldings contains a vertex with all three angle types and at least four tiles (the hypothesis \lean{hPack}), then the two unfoldings are not both convex. The existence of the packing vertex is an explicit hypothesis; it is not derived from a tiling or from a packing of triangles. (The proof uses only the unfolding that contains the packing vertex, so the second unfolding plays no role in the argument; the statement is quoted exactly as written in the source.)
+
+\section{The seven-tile angle budget}\label{sec:seven}
+\paragraph{The structure of hypotheses} (\lean{Gassmann7.lean}, lines 22--31).
+\begin{Verbatim}
+structure GlobalAngleBudget (T : BaseTriangle) (k : ℕ) where
+  Ω : TileUnfolding T k
+  interior_vertices : ℕ
+  total_tile_angle :
+    (∑ v : Fin Ω.num_vertices, (Ω.vertices v).angle T) + (2 * Real.pi * interior_vertices)
+      = (k : ℝ) * (T.α + T.β + T.γ)
+  polygon_angle_sum_law :
+    (∑ v : Fin Ω.num_vertices, (Ω.vertices v).angle T)
+      = ((Ω.num_vertices : ℝ) - 2) * Real.pi
+  boundary_is_nine_gon : k = 7 → Ω.num_vertices = 9
+\end{Verbatim}
+
+Here \lean{total\_tile\_angle} says that the vertex angle sum plus $2\pi$ times the number of interior vertices equals $k(\alpha+\beta+\gamma)$; \lean{polygon\_angle\_sum\_law} says that the vertex angle sum equals $(V-2)\pi$ with $V$ the number of vertices; and \lean{boundary\_is\_nine\_gon} says that for $k=7$ the number of vertices is $9$. These three identities are \emph{fields of the structure}: they are hypotheses carried by the structure, not derived from a geometric unfolding.
+\paragraph{\texttt{no\_interior\_vertex\_in\_euclidean\_seven\_unfolding}} (\texttt{Gassmann7.lean}, line 33; explicit hypotheses: \texttt{hEuc})
+\begin{Verbatim}
+theorem no_interior_vertex_in_euclidean_seven_unfolding
+    {T : BaseTriangle} (hEuc : T.IsEuclidean) (B : GlobalAngleBudget T 7) :
+    B.interior_vertices = 0
+\end{Verbatim}
+
+In words: for a Euclidean base triangle and any \lean{GlobalAngleBudget T 7}, the number of interior vertices is zero. The proof substitutes \lean{hEuc} into \lean{total\_tile\_angle} (giving $7\pi$ on the right), uses \lean{polygon\_angle\_sum\_law} and \lean{boundary\_is\_nine\_gon} to replace the vertex angle sum by $(9-2)\pi=7\pi$, and cancels $2\pi>0$.
+
+\paragraph{Precise reading of this result (not a Lean theorem).} The three fields of \lean{GlobalAngleBudget} are related by elementary arithmetic: for a Euclidean base triangle and $k=7$, \lean{total\_tile\_angle} and \lean{polygon\_angle\_sum\_law} give $(V-2)\pi+2\pi I=7\pi$, that is $V+2I=9$, where $V$ is \lean{num\_vertices} and $I$ is \lean{interior\_vertices}. Hence, once those two identities are granted, the hypothesis \lean{boundary\_is\_nine\_gon} ($V=9$) is equivalent to the conclusion $I=0$, and the theorem should be read as exactly that: it carries no information about the geometry of seven-triangle unfoldings beyond the three hypotheses. This equivalence is a remark by the author of this paper; it is not a theorem of the repository and is not covered by the CI certificate. Likewise, no theorem of the repository exhibits an inhabitant of \lean{GlobalAngleBudget T 7}, so the non-vacuity of the hypotheses is not certified by the build.
+
+\section{The hyperbolic $(\pi/7,\pi/7,\pi/7)$ escape}\label{sec:hyp7}
+\paragraph{The triangle} (\lean{HyperbolicEscape.lean}, lines 12--18).
+\begin{Verbatim}
+noncomputable def hyperbolicSevenTriangle : BaseTriangle where
+  α := Real.pi / 7
+  β := Real.pi / 7
+  γ := Real.pi / 7
+  hα := div_pos Real.pi_pos (by norm_num)
+  hβ := div_pos Real.pi_pos (by norm_num)
+  hγ := div_pos Real.pi_pos (by norm_num)
+\end{Verbatim}
+
+\paragraph{\texttt{hyperbolicSevenTriangle\_isHyperbolic}} (\texttt{HyperbolicEscape.lean}, line 20; explicit hypotheses: none)
+\begin{Verbatim}
+theorem hyperbolicSevenTriangle_isHyperbolic :
+    hyperbolicSevenTriangle.IsHyperbolic
+\end{Verbatim}
+
+That is, $\pi/7+\pi/7+\pi/7=3\pi/7<\pi$.
+\paragraph{\texttt{hyperbolic\_vertex\_convex\_of\_le\_seven}} (\texttt{HyperbolicEscape.lean}, line 25; explicit hypotheses: \texttt{hMax})
+\begin{Verbatim}
+theorem hyperbolic_vertex_convex_of_le_seven
+    (v : VertexMultiplicity) (hMax : v.nα + v.nβ + v.nγ ≤ 7) :
+    v.angle hyperbolicSevenTriangle ≤ Real.pi
+\end{Verbatim}
+
+\paragraph{\texttt{hyperbolic\_escape\_exists\_convex\_unfolding}} (\texttt{HyperbolicEscape.lean}, line 38; explicit hypotheses: \texttt{hBound})
+\begin{Verbatim}
+theorem hyperbolic_escape_exists_convex_unfolding
+    (Ω : TileUnfolding hyperbolicSevenTriangle 7)
+    (hBound : ∀ v : Fin Ω.num_vertices,
+      (Ω.vertices v).nα + (Ω.vertices v).nβ + (Ω.vertices v).nγ ≤ 7) :
+    Ω.IsConvex
+\end{Verbatim}
+
+In words: for any \lean{TileUnfolding} of the hyperbolic seven-triangle, if every vertex has total multiplicity at most $7$ (the explicit hypothesis \lean{hBound}), then the unfolding is convex. The Lean name contains \lean{exists}, but the statement is a universal implication: it is not an existence claim about unfoldings, and it asserts nothing about unfoldings that violate the bound. The per-vertex bound $\le7$ is a hypothesis, not a consequence of any geometric argument; the angle sum of a vertex with multiplicity at most $7$ is at most $7\cdot\pi/7=\pi$.
+
+\section{The one-vertex metric dichotomy}\label{sec:dichotomy}
+\paragraph{\texttt{witnessPackingVertex}} (\texttt{HyperbolicEscape.lean}, line 46)
+\begin{Verbatim}
+def witnessPackingVertex : VertexMultiplicity where
+  nα := 2
+  nβ := 1
+  nγ := 1
+\end{Verbatim}
+
+\paragraph{\texttt{witnessPackingVertex\_hyperbolic\_strictly\_convex}} (\texttt{HyperbolicEscape.lean}, line 51; explicit hypotheses: none)
+\begin{Verbatim}
+theorem witnessPackingVertex_hyperbolic_strictly_convex :
+    witnessPackingVertex.angle hyperbolicSevenTriangle < Real.pi
+\end{Verbatim}
+
+\paragraph{\texttt{metric\_dichotomy\_witness}} (\texttt{MainTheorem.lean}, line 34; explicit hypotheses: none)
+\begin{Verbatim}
+theorem metric_dichotomy_witness :
+    (∀ T : BaseTriangle, T.IsEuclidean → Real.pi < witnessPackingVertex.angle T) ∧
+    (witnessPackingVertex.angle hyperbolicSevenTriangle < Real.pi)
+\end{Verbatim}
+
+In words: the single vertex with multiplicities $(2,1,1)$ is reflex (angle strictly greater than $\pi$) in \emph{every} Euclidean base triangle, and has angle $4\pi/7<\pi$ in the hyperbolic $(\pi/7,\pi/7,\pi/7)$ triangle. This is a numeric check on one vertex; it is not a statement about tilings.
+
+\section{Standalone lemmas}\label{sec:standalone}
+The following declarations are verified algebraic and combinatorial lemmas. No theorem connects them to \lean{TileUnfolding}, \lean{GlobalAngleBudget} or the main theorems.
+
+\paragraph{Schreier unfoldings and two involution triples} (\lean{Gassmann7.lean}, lines 14--20 and 48--62).
+\begin{Verbatim}
+structure SchreierUnfolding (k : ℕ) where
+  σa : Equiv.Perm (Fin k)
+  σb : Equiv.Perm (Fin k)
+  σc : Equiv.Perm (Fin k)
+  inv_a : σa * σa = 1
+  inv_b : σb * σb = 1
+  inv_c : σc * σc = 1
+\end{Verbatim}
+
+\begin{Verbatim}
+def bcds_H1 : SchreierUnfolding 7 where
+  σa := Equiv.swap 0 1 * Equiv.swap 2 3
+  σb := Equiv.swap 1 2 * Equiv.swap 4 5
+  σc := Equiv.swap 2 4 * Equiv.swap 5 6
+  inv_a := by decide
+  inv_b := by decide
+  inv_c := by decide
+
+def bcds_H2 : SchreierUnfolding 7 where
+  σa := Equiv.swap 0 1 * Equiv.swap 2 3
+  σb := Equiv.swap 1 2 * Equiv.swap 4 5
+  σc := Equiv.swap 3 4 * Equiv.swap 5 6
+  inv_a := by decide
+  inv_b := by decide
+  inv_c := by decide
+\end{Verbatim}
+
+Each of \lean{bcds\_H1} and \lean{bcds\_H2} consists of three involutions of $\{0,\dots,6\}$ (the three involution proofs are by \lean{decide}). Two decidable facts about them are certified:
+\paragraph{\texttt{bcds\_H1\_corner\_order}} (\texttt{Gassmann7.lean}, line 64; explicit hypotheses: none)
+\begin{Verbatim}
+theorem bcds_H1_corner_order :
+    ((bcds_H1.σa * bcds_H1.σb) ^ 4) 0 = 0 ∧
+    (bcds_H1.σa * bcds_H1.σb) 0 ≠ 0 ∧
+    ((bcds_H1.σa * bcds_H1.σb) ^ 2) 0 ≠ 0
+\end{Verbatim}
+
+\paragraph{\texttt{bcds\_non\_conjugate\_corner\_cycles}} (\texttt{Gassmann7.lean}, line 70; explicit hypotheses: none)
+\begin{Verbatim}
+theorem bcds_non_conjugate_corner_cycles :
+    ((bcds_H1.σb * bcds_H1.σc) ^ 5) 1 = 1 ∧
+    ((bcds_H2.σb * bcds_H2.σc) ^ 5) 1 ≠ 1
+\end{Verbatim}
+
+In words: for \lean{bcds\_H1}, the product $\sigma_a\sigma_b$ moves $0$ and its square moves $0$, while its fourth power fixes $0$; and $(\sigma_b\sigma_c)^5$ fixes $1$ for \lean{bcds\_H1} but not for \lean{bcds\_H2}. These are finite computations. Nothing in Lean here states that \lean{bcds\_H1} and \lean{bcds\_H2} generate a particular group, are Gassmann equivalent, or give isospectral domains.
+
+\paragraph{Block reflections} (\lean{PlanarEmbedding.lean}). With $\theta\in\mathbb{R}$, \lean{reflection2x2 θ} is the $2\times2$ matrix $\bigl(\begin{smallmatrix}\cos2\theta&\sin2\theta\\ \sin2\theta&-\cos2\theta\end{smallmatrix}\bigr)$; \lean{liftBlockReflection σ θ} is the Kronecker product of the permutation matrix of $\sigma$ with it; and \lean{blockReflectionMatrix k σ θ} reindexes it to \lean{Fin (2 * k)}. The theorems are:
+\paragraph{\texttt{reflection2x2\_sq}} (\texttt{PlanarEmbedding.lean}, line 24; explicit hypotheses: none)
+\begin{Verbatim}
+theorem reflection2x2_sq (θ : ℝ) :
+    reflection2x2 θ * reflection2x2 θ = 1
+\end{Verbatim}
+
+\paragraph{\texttt{reflection2x2\_det}} (\texttt{PlanarEmbedding.lean}, line 31; explicit hypotheses: none)
+\begin{Verbatim}
+theorem reflection2x2_det (θ : ℝ) :
+    (reflection2x2 θ).det = -1
+\end{Verbatim}
+
+\paragraph{\texttt{liftBlockReflection\_sq}} (\texttt{PlanarEmbedding.lean}, line 40; explicit hypotheses: \texttt{hσ})
+\begin{Verbatim}
+theorem liftBlockReflection_sq {k : ℕ} {σ : Equiv.Perm (Fin k)} (hσ : σ * σ = 1) (θ : ℝ) :
+    liftBlockReflection σ θ * liftBlockReflection σ θ = 1
+\end{Verbatim}
+
+\paragraph{\texttt{blockReflectionMatrix\_sq}} (\texttt{PlanarEmbedding.lean}, line 70; explicit hypotheses: \texttt{hσ})
+\begin{Verbatim}
+theorem blockReflectionMatrix_sq {k : ℕ} {σ : Equiv.Perm (Fin k)} (hσ : σ * σ = 1) (θ : ℝ) :
+    blockReflectionMatrix k σ θ * blockReflectionMatrix k σ θ = 1
+\end{Verbatim}
+
+\paragraph{\texttt{bcds\_H1\_block14\_involutions}} (\texttt{PlanarEmbedding.lean}, line 98; explicit hypotheses: none)
+\begin{Verbatim}
+theorem bcds_H1_block14_involutions (θa θb θc : ℝ) :
+    blockReflection14x14 bcds_H1.σa θa * blockReflection14x14 bcds_H1.σa θa = 1 ∧
+    blockReflection14x14 bcds_H1.σb θb * blockReflection14x14 bcds_H1.σb θb = 1 ∧
+    blockReflection14x14 bcds_H1.σc θc * blockReflection14x14 bcds_H1.σc θc = 1
+\end{Verbatim}
+
+\paragraph{\texttt{bcds\_H2\_block14\_involutions}} (\texttt{PlanarEmbedding.lean}, line 106; explicit hypotheses: none)
+\begin{Verbatim}
+theorem bcds_H2_block14_involutions (θa θb θc : ℝ) :
+    blockReflection14x14 bcds_H2.σa θa * blockReflection14x14 bcds_H2.σa θa = 1 ∧
+    blockReflection14x14 bcds_H2.σb θb * blockReflection14x14 bcds_H2.σb θb = 1 ∧
+    blockReflection14x14 bcds_H2.σc θc * blockReflection14x14 bcds_H2.σc θc = 1
+\end{Verbatim}
+
+In words: each such matrix squares to the identity when $\sigma$ is an involution, for any angle $\theta$, and the $14\times14$ block reflections attached to each of the six involutions of \lean{bcds\_H1} and \lean{bcds\_H2} square to the identity. The remaining theorems of the file are the instances for $k=4,6,7$ and two reindexing lemmas (Appendix~\ref{app:all}).
+
+\section{Hypotheses of all 21 theorems}\label{sec:hypsec}
+Table~\ref{tab:hyp} lists, for each of the 21 theorems in the order of the source, the explicit hypotheses (binders whose names begin with \lean{h}) that appear in its statement, extracted mechanically from the source; a dash means none. The theorem \lean{no\_interior\_vertex\_in\_euclidean\_seven\_unfolding} additionally takes the structure \lean{B : GlobalAngleBudget T 7} whose three fields are hypotheses (Section~\ref{sec:seven}). Other arguments are data.
+
+\begingroup\scriptsize
+\begin{longtable}{@{}r l l@{}}
+\caption{Explicit hypotheses of each theorem, extracted from the source at commit \lean{7afcd9c}.}\label{tab:hyp}\\
+\toprule
+\# & Theorem & Hypotheses \\
+\midrule
+\endfirsthead
+\toprule
+\# & Theorem & Hypotheses \\
+\midrule
+\endhead
+1 & \texttt{reflex\_vertex\_of\_excess\_multiplicity} & \texttt{hEuc, hPack} \\
+2 & \texttt{no\_interior\_vertex\_in\_euclidean\_seven\_unfolding} & \texttt{hEuc} \\
+3 & \texttt{bcds\_H1\_corner\_order} & \texttt{---} \\
+4 & \texttt{bcds\_non\_conjugate\_corner\_cycles} & \texttt{---} \\
+5 & \texttt{hyperbolicSevenTriangle\_isHyperbolic} & \texttt{---} \\
+6 & \texttt{hyperbolic\_vertex\_convex\_of\_le\_seven} & \texttt{hMax} \\
+7 & \texttt{hyperbolic\_escape\_exists\_convex\_unfolding} & \texttt{hBound} \\
+8 & \texttt{witnessPackingVertex\_hyperbolic\_strictly\_convex} & \texttt{---} \\
+9 & \texttt{reflection2x2\_sq} & \texttt{---} \\
+10 & \texttt{reflection2x2\_det} & \texttt{---} \\
+11 & \texttt{liftBlockReflection\_sq} & \texttt{hσ} \\
+12 & \texttt{reindex\_mul\_reindex} & \texttt{---} \\
+13 & \texttt{reindex\_one\_eq\_one} & \texttt{---} \\
+14 & \texttt{blockReflectionMatrix\_sq} & \texttt{hσ} \\
+15 & \texttt{blockReflection8x8\_sq} & \texttt{hσ} \\
+16 & \texttt{blockReflection12x12\_sq} & \texttt{hσ} \\
+17 & \texttt{blockReflection14x14\_sq} & \texttt{hσ} \\
+18 & \texttt{bcds\_H1\_block14\_involutions} & \texttt{---} \\
+19 & \texttt{bcds\_H2\_block14\_involutions} & \texttt{---} \\
+20 & \texttt{no\_convex\_euclidean\_packing} & \texttt{hEuc, hPack} \\
+21 & \texttt{metric\_dichotomy\_witness} & \texttt{---} \\
+\bottomrule
+\end{longtable}
+\endgroup
+
+\section{Verification}\label{sec:verif}
+
+\paragraph{Pinned environment.} Toolchain \lean{leanprover/lean4:v4.37.0-rc2} (\lean{lean-toolchain}; \lean{lean --version} in CI: Lean 4.37.0-rc2, commit \nolinkurl{97c12b4b3a30da846df0acb6ea9bedffa21428ea}). Mathlib is pulled by \lean{lakefile.toml} without a version pin; the revision actually used is fixed by the committed \lean{lake-manifest.json}: Mathlib commit \nolinkurl{1748a5294ba31904ea733d2a355efc95074b5fa3} (input revision \lean{master}), whose own \lean{lean-toolchain} is \lean{leanprover/lean4:v4.37.0-rc2}. The manifest has SHA-256 \nolinkurl{75e48c3dcb94fcdea2d6abf8e15e23b57825db2fb17228583dd67393b795948e}, identical in the repository and in the CI bundle. Note that this is a release-candidate toolchain and a Mathlib \lean{master} snapshot, not a tagged release.
+
+\paragraph{Continuous integration.} The repository is \url{https://github.com/BenFrohman/euclidean-convex-obstruction} (public, Apache-2.0); the commit certified here is \lean{main} at \nolinkurl{7afcd9c14100eb47c9734785a855bf71fadb9363}, the merge of pull request~\#4, which changes only \lean{README.md}, \lean{CITATION.cff} and \lean{NOTICE}: all \lean{.lean} files, \lean{lakefile.toml}, \lean{lake-manifest.json}, \lean{lean-toolchain}, the audit files and the workflows are byte-identical to those of the earlier certified commit \nolinkurl{16a23cb3ad8d7625b50170a5d8bcd23f005a79dd} (\lean{16a23cb}), which has its own green CI evidence listed below. The CI evidence is:
+\begin{itemize}
+\item push run on \lean{main}, workflow \emph{Lean build and axiom audit}, \href{https://github.com/BenFrohman/euclidean-convex-obstruction/actions/runs/49475668133}{\lean{49475668133}} (head commit \lean{7afcd9c}, conclusion \emph{success}); its artifact \lean{16850060599}, named \nolinkurl{lean-verification-bundle-7afcd9c14100eb47c9734785a855bf71fadb9363}, contains \lean{lake-build.log}, \lean{verify-axioms.log}, \lean{print-axioms.log}, \lean{banned-keywords.log}, \lean{leanchecker.log}, \lean{lake-manifest.json}, \lean{lake-manifest.sha256} and \lean{kernel-certificate.\{txt,json\}};
+\item push run on \lean{main}, workflow \emph{Lean header}, \href{https://github.com/BenFrohman/euclidean-convex-obstruction/actions/runs/49475668050}{\lean{49475668050}} (same commit, conclusion \emph{success});
+\item earlier certified commit \lean{16a23cb} (identical Lean sources): push runs \href{https://github.com/BenFrohman/euclidean-convex-obstruction/actions/runs/49143358073}{\lean{49143358073}} and \href{https://github.com/BenFrohman/euclidean-convex-obstruction/actions/runs/49143358184}{\lean{49143358184}} (conclusion \emph{success}) with artifact \lean{16689155098}, and pull-request run \href{https://github.com/BenFrohman/euclidean-convex-obstruction/actions/runs/49143061086}{\lean{49143061086}} (head commit \lean{4a41e16}, conclusion \emph{success}); the tree of \lean{4a41e16} is identical to that of \lean{16a23cb}. Its verify-axioms, print-axioms, banned-keyword and leanchecker logs are byte-identical to those of the \lean{7afcd9c} artifact.
+\end{itemize}
+The workflow (\lean{.github/workflows/ci.yml}) installs the pinned toolchain, fetches the Mathlib cache and then:
+\begin{itemize}
+\item builds with \lean{lake build} (the log ends with \lean{Build completed successfully (5131 jobs).});
+\item runs \lean{VerifyAxioms.lean}, which enumerates every theorem written in the library (no hand-kept list; compiler-generated structure lemmas and structure-field projections are omitted), checks that each depends only on \lean{propext}, \lean{Classical.choice} and \lean{Quot.sound}, and prints one \lean{[PASS]} line per theorem. Its final line is \lean{[SUMMARY] 21 theorems audited; all depend only on propext, Classical.choice, Quot.sound}. This step passed in the run above;
+\item runs \lean{\#print axioms} on all 21 theorems (\lean{PrintAxioms.lean}) and cross-checks with \lean{scripts/check\_print\_axioms.py}: \lean{[PASS] \#print axioms: 21 theorems, only propext, Classical.choice, Quot.sound (or no axioms); no sorry; theorem set matches VerifyAxioms.lean};
+\item scans the 8 \lean{.lean} files for \lean{sorry}, \lean{admit}, \lean{native\_decide}, \lean{sorryAx} and \lean{axiom} declarations (\lean{scripts/check\_banned.py}): none found;
+\item replays 6 modules (\lean{EuclideanConvexObstruction.Basic}, \lean{Gassmann7}, \lean{HyperbolicEscape}, \lean{MainTheorem}, \lean{PlanarEmbedding}, and the root \lean{EuclideanConvexObstruction}) through the Lean kernel checker \lean{leanchecker}, distributed with the toolchain; the log ends with \lean{[SUMMARY] leanchecker replayed 6/6 modules}.
+\end{itemize}
+The artifact's \lean{kernel-certificate.txt} is generated by CI from the logs of the run and reports \lean{OVERALL: PASS}.
+
+\paragraph{Counts.} There are 21 \lean{theorem} declarations in the sources (1 in \texttt{Basic.lean}, 3 in \texttt{Gassmann7.lean}, 4 in \texttt{HyperbolicEscape.lean}, 11 in \texttt{PlanarEmbedding.lean}, 2 in \texttt{MainTheorem.lean}), 21 \lean{\#print axioms} lines, and 21 \lean{[PASS]} lines in \lean{VerifyAxioms}; the three sets coincide. There are 20 \lean{def} or \lean{structure} declarations (Table~\ref{tab:defs}). The CI audit covers theorems; it does not print an axiom set for definitions or structures.
+
+\paragraph{Axiom table.} Table~\ref{tab:axioms} is generated mechanically from the CI file \lean{verify-axioms.log} of artifact \lean{16850060599} (and cross-checked against \lean{print-axioms.log} in the same artifact), with the file and line of each theorem in the source. It is not retyped. Every theorem depends on exactly \lean{propext}, \lean{Classical.choice} and \lean{Quot.sound}; none depends on \lean{sorryAx} or any further axiom.
+
+\begingroup\scriptsize
+\begin{longtable}{@{}r l l l@{}}
+\caption{CI-generated axiom audit: run \lean{49475668133}, artifact \lean{16850060599}. All names are in the namespace \lean{ConvexObstruction}.}\label{tab:axioms}\\
+\toprule
+\# & Theorem & Source & axioms \\
+\midrule
+\endfirsthead
+\toprule
+\# & Theorem & Source & axioms \\
+\midrule
+\endhead
+1 & \texttt{reflex\_vertex\_of\_excess\_multiplicity} & \texttt{Basic.lean:42} & \texttt{propext, Classical.choice, Quot.sound} \\
+2 & \texttt{no\_interior\_vertex\_in\_euclidean\_seven\_unfolding} & \texttt{Gassmann7.lean:33} & \texttt{propext, Classical.choice, Quot.sound} \\
+3 & \texttt{bcds\_H1\_corner\_order} & \texttt{Gassmann7.lean:64} & \texttt{propext, Classical.choice, Quot.sound} \\
+4 & \texttt{bcds\_non\_conjugate\_corner\_cycles} & \texttt{Gassmann7.lean:70} & \texttt{propext, Classical.choice, Quot.sound} \\
+5 & \texttt{hyperbolicSevenTriangle\_isHyperbolic} & \texttt{HyperbolicEscape.lean:20} & \texttt{propext, Classical.choice, Quot.sound} \\
+6 & \texttt{hyperbolic\_vertex\_convex\_of\_le\_seven} & \texttt{HyperbolicEscape.lean:25} & \texttt{propext, Classical.choice, Quot.sound} \\
+7 & \texttt{hyperbolic\_escape\_exists\_convex\_unfolding} & \texttt{HyperbolicEscape.lean:38} & \texttt{propext, Classical.choice, Quot.sound} \\
+8 & \texttt{witnessPackingVertex\_hyperbolic\_strictly\_convex} & \texttt{HyperbolicEscape.lean:51} & \texttt{propext, Classical.choice, Quot.sound} \\
+9 & \texttt{reflection2x2\_sq} & \texttt{PlanarEmbedding.lean:24} & \texttt{propext, Classical.choice, Quot.sound} \\
+10 & \texttt{reflection2x2\_det} & \texttt{PlanarEmbedding.lean:31} & \texttt{propext, Classical.choice, Quot.sound} \\
+11 & \texttt{liftBlockReflection\_sq} & \texttt{PlanarEmbedding.lean:40} & \texttt{propext, Classical.choice, Quot.sound} \\
+12 & \texttt{reindex\_mul\_reindex} & \texttt{PlanarEmbedding.lean:55} & \texttt{propext, Classical.choice, Quot.sound} \\
+13 & \texttt{reindex\_one\_eq\_one} & \texttt{PlanarEmbedding.lean:61} & \texttt{propext, Classical.choice, Quot.sound} \\
+14 & \texttt{blockReflectionMatrix\_sq} & \texttt{PlanarEmbedding.lean:70} & \texttt{propext, Classical.choice, Quot.sound} \\
+15 & \texttt{blockReflection8x8\_sq} & \texttt{PlanarEmbedding.lean:87} & \texttt{propext, Classical.choice, Quot.sound} \\
+16 & \texttt{blockReflection12x12\_sq} & \texttt{PlanarEmbedding.lean:91} & \texttt{propext, Classical.choice, Quot.sound} \\
+17 & \texttt{blockReflection14x14\_sq} & \texttt{PlanarEmbedding.lean:95} & \texttt{propext, Classical.choice, Quot.sound} \\
+18 & \texttt{bcds\_H1\_block14\_involutions} & \texttt{PlanarEmbedding.lean:98} & \texttt{propext, Classical.choice, Quot.sound} \\
+19 & \texttt{bcds\_H2\_block14\_involutions} & \texttt{PlanarEmbedding.lean:106} & \texttt{propext, Classical.choice, Quot.sound} \\
+20 & \texttt{no\_convex\_euclidean\_packing} & \texttt{MainTheorem.lean:14} & \texttt{propext, Classical.choice, Quot.sound} \\
+21 & \texttt{metric\_dichotomy\_witness} & \texttt{MainTheorem.lean:34} & \texttt{propext, Classical.choice, Quot.sound} \\
+\bottomrule
+\end{longtable}
+
+\begin{longtable}{@{}l l l@{}}
+\caption{The 20 definitions and structures in the source.}\label{tab:defs}\\
+\toprule
+Declaration & Kind & Source \\
+\midrule
+\texttt{ConvexObstruction.BaseTriangle} & structure & \texttt{Basic.lean:13} \\
+\texttt{ConvexObstruction.BaseTriangle.IsEuclidean} & def & \texttt{Basic.lean:21} \\
+\texttt{ConvexObstruction.BaseTriangle.IsHyperbolic} & def & \texttt{Basic.lean:24} \\
+\texttt{ConvexObstruction.VertexMultiplicity} & structure & \texttt{Basic.lean:27} \\
+\texttt{ConvexObstruction.VertexMultiplicity.angle} & def & \texttt{Basic.lean:32} \\
+\texttt{ConvexObstruction.TileUnfolding} & structure & \texttt{Basic.lean:35} \\
+\texttt{ConvexObstruction.TileUnfolding.IsConvex} & def & \texttt{Basic.lean:39} \\
+\texttt{ConvexObstruction.SchreierUnfolding} & structure & \texttt{Gassmann7.lean:14} \\
+\texttt{ConvexObstruction.GlobalAngleBudget} & structure & \texttt{Gassmann7.lean:22} \\
+\texttt{ConvexObstruction.bcds\_H1} & def & \texttt{Gassmann7.lean:48} \\
+\texttt{ConvexObstruction.bcds\_H2} & def & \texttt{Gassmann7.lean:56} \\
+\texttt{ConvexObstruction.hyperbolicSevenTriangle} & def & \texttt{HyperbolicEscape.lean:12} \\
+\texttt{ConvexObstruction.witnessPackingVertex} & def & \texttt{HyperbolicEscape.lean:46} \\
+\texttt{ConvexObstruction.reflection2x2} & def & \texttt{PlanarEmbedding.lean:20} \\
+\texttt{ConvexObstruction.liftBlockReflection} & def & \texttt{PlanarEmbedding.lean:36} \\
+\texttt{ConvexObstruction.blockIndexEquiv} & def & \texttt{PlanarEmbedding.lean:50} \\
+\texttt{ConvexObstruction.blockReflectionMatrix} & def & \texttt{PlanarEmbedding.lean:66} \\
+\texttt{ConvexObstruction.blockReflection8x8} & def & \texttt{PlanarEmbedding.lean:75} \\
+\texttt{ConvexObstruction.blockReflection12x12} & def & \texttt{PlanarEmbedding.lean:79} \\
+\texttt{ConvexObstruction.blockReflection14x14} & def & \texttt{PlanarEmbedding.lean:83} \\
+\bottomrule
+\end{longtable}
+\endgroup
+
+\section{Reproducibility}\label{sec:repro}
+With \lean{elan} and \lean{git} installed, the following commands rebuild and re-audit the development from a terminal, mirroring the CI workflow. (If \lean{elan} is not installed: \lean{curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none}.)
+\begin{Verbatim}
+git clone https://github.com/BenFrohman/euclidean-convex-obstruction.git
+cd euclidean-convex-obstruction
+git checkout 7afcd9c14100eb47c9734785a855bf71fadb9363
+elan toolchain install "$(cat lean-toolchain)"     # leanprover/lean4:v4.37.0-rc2
+lake exe cache get
+lake build
+lake env lean VerifyAxioms.lean | tee verify-axioms.log   # [PASS] per theorem, then [SUMMARY]
+lake env lean PrintAxioms.lean  | tee print-axioms.log
+python3 scripts/check_print_axioms.py print-axioms.log verify-axioms.log
+python3 scripts/check_banned.py
+python3 scripts/run_leanchecker.py                        # kernel replay of all 6 modules
+\end{Verbatim}
+The CI evidence can be inspected with the GitHub CLI:
+\begin{Verbatim}
+gh run view 49475668133 -R BenFrohman/euclidean-convex-obstruction
+gh run view 49475668050 -R BenFrohman/euclidean-convex-obstruction
+gh run download 49475668133 -R BenFrohman/euclidean-convex-obstruction \
+  -n lean-verification-bundle-7afcd9c14100eb47c9734785a855bf71fadb9363
+\end{Verbatim}
+Run URLs: \url{https://github.com/BenFrohman/euclidean-convex-obstruction/actions/runs/49475668133}, \url{https://github.com/BenFrohman/euclidean-convex-obstruction/actions/runs/49475668050}. Archived record: \href{https://doi.org/\zenodoDOI}{doi:\zenodoDOI}.
+
+\section{Scope, limitations and modelling choices}\label{sec:limits}
+\begin{itemize}
+\item \textbf{Angle multiplicities only.} \lean{TileUnfolding T k} is a vertex count with a list of multiplicities; \lean{k} is a phantom parameter. There is no planar embedding, no adjacency, no tiling, and no proof that any multiplicity list comes from a real unfolding.
+\item \textbf{Hypotheses are explicit.} The packing vertex (\lean{hPack}), the Euclidean condition (\lean{hEuc}), the per-vertex bound of at most $7$ tiles (\lean{hBound}, \lean{hMax}) and the three fields of \lean{GlobalAngleBudget} (the total tile-angle identity, the polygon angle-sum law $(V-2)\pi$ and the $9$-gon boundary condition) are assumed, not derived. In particular, the statement that a seven-triangle unfolding has a $9$-gon boundary is \emph{not} proved here.
+\item \textbf{The seven-tile theorem is a restatement under its hypotheses.} Given the two angle identities, \lean{boundary\_is\_nine\_gon} and the conclusion \lean{interior\_vertices = 0} are equivalent (Section~\ref{sec:seven}). No inhabitant of \lean{GlobalAngleBudget T 7} is constructed in the repository.
+\item \textbf{Hyperbolic statements are about angle sums.} \lean{hyperbolic\_escape\_exists\_convex\_unfolding} is an implication, not an existence claim; no hyperbolic geometry beyond the angle sum $3\pi/7<\pi$ is formalized.
+\item \textbf{Not connected to the isospectral literature.} No theorem concerns Gassmann equivalence, Sunada's theorem, Laplace spectra or isospectral domains. The permutations \lean{bcds\_H1} and \lean{bcds\_H2} and the block reflections are standalone lemmas, and no theorem links them to \lean{TileUnfolding}, \lean{GlobalAngleBudget} or the main theorems.
+\item \textbf{Not claimed.} A classification of convex tilings; a geometric proof that unfoldings of seven triangles have a $9$-gon boundary; any statement about actual planar tilings.
+\item \textbf{Toolchain.} A Lean release candidate and a Mathlib snapshot are used (Section~\ref{sec:verif}); the statements are certified relative to that pinned environment.
+\item \textbf{Trust base.} The statements are certified by the Lean kernel (replayed by \lean{leanchecker}) relative to the three standard axioms; the meaning of each statement is exactly its Lean text quoted above.
+\end{itemize}
+
+\section*{Acknowledgements and AI disclosure}
+Grok AI assisted with scaffolding and collaboration on the Lean development and this manuscript. Grok is not an author or co-author; Benjamin Stanley Frohman is the sole author and is responsible for the content. The Lean source is released under the Apache-2.0 license.
+
+\medskip
+\noindent\textcopyright{} 2026 Benjamin Stanley Frohman. Paper licensed under CC BY 4.0; Lean source under Apache-2.0. Preprint, version 1, December 2026. Zenodo DOI: \doi{\zenodoDOI}.
+
+\begin{thebibliography}{99}
+\bibitem{BCDS1994} P.~Buser, J.~Conway, P.~Doyle, and K.-D.~Semmler, Some planar isospectral domains, \emph{Internat. Math. Res. Notices} \textbf{1994}, no.~9, 391 ff. \doi{10.1155/S1073792894000437}. arXiv:1005.1839.
+\bibitem{Chapman1995} S.~J.~Chapman, Drums that sound the same, \emph{Amer. Math. Monthly} \textbf{102} (1995), no.~2, 124--138. \doi{10.1080/00029890.1995.11990547}.
+\bibitem{Gassmann1926} F.~Gassmann, Bemerkungen zur vorstehenden Arbeit von Hurwitz (\"Uber Beziehungen zwischen den Primidealen eines algebraischen K\"orpers und den Substitutionen seiner Gruppe), \emph{Math. Z.} \textbf{25} (1926), 665--675. \doi{10.1007/BF01283860}.
+\bibitem{GWW1992} C.~Gordon, D.~L.~Webb, and S.~Wolpert, One cannot hear the shape of a drum, \emph{Bull. Amer. Math. Soc. (N.S.)} \textbf{27} (1992), no.~1, 134--138. \doi{10.1090/S0273-0979-1992-00289-6}. arXiv:math/9207215.
+\bibitem{GWW1992b} C.~Gordon, D.~Webb, and S.~Wolpert, Isospectral plane domains and surfaces via Riemannian orbifolds, \emph{Invent. Math.} \textbf{110} (1992), no.~1, 1--22. \doi{10.1007/BF01231320}.
+\bibitem{Kac1966} M.~Kac, Can one hear the shape of a drum?, \emph{Amer. Math. Monthly} \textbf{73} (1966), no.~4, part~II, 1--23. \doi{10.1080/00029890.1966.11970915}.
+\bibitem{Lean4} L.~de~Moura and S.~Ullrich, The Lean~4 theorem prover and programming language, in \emph{Automated Deduction -- CADE 28}, Lecture Notes in Comput. Sci., Springer, 2021, 625--635. \href{https://doi.org/10.1007/978-3-030-79876-5_37}{doi:10.1007/978-3-030-79876-5\_37}.
+\bibitem{Mathlib2020} The mathlib Community, The Lean mathematical library, in \emph{Proceedings of the 9th ACM SIGPLAN International Conference on Certified Programs and Proofs (CPP 2020)}, ACM, 2020, 367--381. \doi{10.1145/3372885.3373824}. arXiv:1910.09336.
+\bibitem{Sunada1985} T.~Sunada, Riemannian coverings and isospectral manifolds, \emph{Ann. of Math. (2)} \textbf{121} (1985), no.~1, 169--186. \doi{10.2307/1971195}.
+\end{thebibliography}
+
+\appendix
+\section{All 21 certified theorem statements}\label{app:all}
+Statements are extracted mechanically from the source at commit \lean{7afcd9c}, up to but not including the proof, grouped by file. Line numbers refer to the source file.
+\subsection*{\texttt{EuclideanConvexObstruction/Basic.lean}}
+\paragraph{\texttt{reflex\_vertex\_of\_excess\_multiplicity}} (\texttt{Basic.lean}, line 42; explicit hypotheses: \texttt{hEuc}, \texttt{hPack})
+\begin{Verbatim}
+theorem reflex_vertex_of_excess_multiplicity
+    {T : BaseTriangle} (hEuc : T.IsEuclidean) (v : VertexMultiplicity)
+    (hPack : 1 ≤ v.nα ∧ 1 ≤ v.nβ ∧ 1 ≤ v.nγ ∧ 4 ≤ v.nα + v.nβ + v.nγ) :
+    Real.pi < v.angle T
+\end{Verbatim}
+
+\subsection*{\texttt{EuclideanConvexObstruction/Gassmann7.lean}}
+\paragraph{\texttt{no\_interior\_vertex\_in\_euclidean\_seven\_unfolding}} (\texttt{Gassmann7.lean}, line 33; explicit hypotheses: \texttt{hEuc})
+\begin{Verbatim}
+theorem no_interior_vertex_in_euclidean_seven_unfolding
+    {T : BaseTriangle} (hEuc : T.IsEuclidean) (B : GlobalAngleBudget T 7) :
+    B.interior_vertices = 0
+\end{Verbatim}
+
+\paragraph{\texttt{bcds\_H1\_corner\_order}} (\texttt{Gassmann7.lean}, line 64; explicit hypotheses: none)
+\begin{Verbatim}
+theorem bcds_H1_corner_order :
+    ((bcds_H1.σa * bcds_H1.σb) ^ 4) 0 = 0 ∧
+    (bcds_H1.σa * bcds_H1.σb) 0 ≠ 0 ∧
+    ((bcds_H1.σa * bcds_H1.σb) ^ 2) 0 ≠ 0
+\end{Verbatim}
+
+\paragraph{\texttt{bcds\_non\_conjugate\_corner\_cycles}} (\texttt{Gassmann7.lean}, line 70; explicit hypotheses: none)
+\begin{Verbatim}
+theorem bcds_non_conjugate_corner_cycles :
+    ((bcds_H1.σb * bcds_H1.σc) ^ 5) 1 = 1 ∧
+    ((bcds_H2.σb * bcds_H2.σc) ^ 5) 1 ≠ 1
+\end{Verbatim}
+
+\subsection*{\texttt{EuclideanConvexObstruction/HyperbolicEscape.lean}}
+\paragraph{\texttt{hyperbolicSevenTriangle\_isHyperbolic}} (\texttt{HyperbolicEscape.lean}, line 20; explicit hypotheses: none)
+\begin{Verbatim}
+theorem hyperbolicSevenTriangle_isHyperbolic :
+    hyperbolicSevenTriangle.IsHyperbolic
+\end{Verbatim}
+
+\paragraph{\texttt{hyperbolic\_vertex\_convex\_of\_le\_seven}} (\texttt{HyperbolicEscape.lean}, line 25; explicit hypotheses: \texttt{hMax})
+\begin{Verbatim}
+theorem hyperbolic_vertex_convex_of_le_seven
+    (v : VertexMultiplicity) (hMax : v.nα + v.nβ + v.nγ ≤ 7) :
+    v.angle hyperbolicSevenTriangle ≤ Real.pi
+\end{Verbatim}
+
+\paragraph{\texttt{hyperbolic\_escape\_exists\_convex\_unfolding}} (\texttt{HyperbolicEscape.lean}, line 38; explicit hypotheses: \texttt{hBound})
+\begin{Verbatim}
+theorem hyperbolic_escape_exists_convex_unfolding
+    (Ω : TileUnfolding hyperbolicSevenTriangle 7)
+    (hBound : ∀ v : Fin Ω.num_vertices,
+      (Ω.vertices v).nα + (Ω.vertices v).nβ + (Ω.vertices v).nγ ≤ 7) :
+    Ω.IsConvex
+\end{Verbatim}
+
+\paragraph{\texttt{witnessPackingVertex\_hyperbolic\_strictly\_convex}} (\texttt{HyperbolicEscape.lean}, line 51; explicit hypotheses: none)
+\begin{Verbatim}
+theorem witnessPackingVertex_hyperbolic_strictly_convex :
+    witnessPackingVertex.angle hyperbolicSevenTriangle < Real.pi
+\end{Verbatim}
+
+\subsection*{\texttt{EuclideanConvexObstruction/PlanarEmbedding.lean}}
+\paragraph{\texttt{reflection2x2\_sq}} (\texttt{PlanarEmbedding.lean}, line 24; explicit hypotheses: none)
+\begin{Verbatim}
+theorem reflection2x2_sq (θ : ℝ) :
+    reflection2x2 θ * reflection2x2 θ = 1
+\end{Verbatim}
+
+\paragraph{\texttt{reflection2x2\_det}} (\texttt{PlanarEmbedding.lean}, line 31; explicit hypotheses: none)
+\begin{Verbatim}
+theorem reflection2x2_det (θ : ℝ) :
+    (reflection2x2 θ).det = -1
+\end{Verbatim}
+
+\paragraph{\texttt{liftBlockReflection\_sq}} (\texttt{PlanarEmbedding.lean}, line 40; explicit hypotheses: \texttt{hσ})
+\begin{Verbatim}
+theorem liftBlockReflection_sq {k : ℕ} {σ : Equiv.Perm (Fin k)} (hσ : σ * σ = 1) (θ : ℝ) :
+    liftBlockReflection σ θ * liftBlockReflection σ θ = 1
+\end{Verbatim}
+
+\paragraph{\texttt{reindex\_mul\_reindex}} (\texttt{PlanarEmbedding.lean}, line 55; explicit hypotheses: none)
+\begin{Verbatim}
+/-- Reindexing a square matrix along an equivalence (on both sides) commutes with
+multiplication. -/
+theorem reindex_mul_reindex {m n : Type*} [Fintype m] [Fintype n]
+    (e : m ≃ n) (A B : Matrix m m ℝ) :
+    Matrix.reindex e e A * Matrix.reindex e e B = Matrix.reindex e e (A * B)
+\end{Verbatim}
+
+\paragraph{\texttt{reindex\_one\_eq\_one}} (\texttt{PlanarEmbedding.lean}, line 61; explicit hypotheses: none)
+\begin{Verbatim}
+/-- Reindexing the identity matrix along an equivalence gives the identity matrix. -/
+theorem reindex_one_eq_one {m n : Type*} [DecidableEq m] [DecidableEq n]
+    (e : m ≃ n) : Matrix.reindex e e (1 : Matrix m m ℝ) = 1
+\end{Verbatim}
+
+\paragraph{\texttt{blockReflectionMatrix\_sq}} (\texttt{PlanarEmbedding.lean}, line 70; explicit hypotheses: \texttt{hσ})
+\begin{Verbatim}
+theorem blockReflectionMatrix_sq {k : ℕ} {σ : Equiv.Perm (Fin k)} (hσ : σ * σ = 1) (θ : ℝ) :
+    blockReflectionMatrix k σ θ * blockReflectionMatrix k σ θ = 1
+\end{Verbatim}
+
+\paragraph{\texttt{blockReflection8x8\_sq}} (\texttt{PlanarEmbedding.lean}, line 87; explicit hypotheses: \texttt{hσ})
+\begin{Verbatim}
+theorem blockReflection8x8_sq {σ : Equiv.Perm (Fin 4)} (hσ : σ * σ = 1) (θ : ℝ) :
+    blockReflection8x8 σ θ * blockReflection8x8 σ θ = 1
+\end{Verbatim}
+
+\paragraph{\texttt{blockReflection12x12\_sq}} (\texttt{PlanarEmbedding.lean}, line 91; explicit hypotheses: \texttt{hσ})
+\begin{Verbatim}
+theorem blockReflection12x12_sq {σ : Equiv.Perm (Fin 6)} (hσ : σ * σ = 1) (θ : ℝ) :
+    blockReflection12x12 σ θ * blockReflection12x12 σ θ = 1
+\end{Verbatim}
+
+\paragraph{\texttt{blockReflection14x14\_sq}} (\texttt{PlanarEmbedding.lean}, line 95; explicit hypotheses: \texttt{hσ})
+\begin{Verbatim}
+theorem blockReflection14x14_sq {σ : Equiv.Perm (Fin 7)} (hσ : σ * σ = 1) (θ : ℝ) :
+    blockReflection14x14 σ θ * blockReflection14x14 σ θ = 1
+\end{Verbatim}
+
+\paragraph{\texttt{bcds\_H1\_block14\_involutions}} (\texttt{PlanarEmbedding.lean}, line 98; explicit hypotheses: none)
+\begin{Verbatim}
+theorem bcds_H1_block14_involutions (θa θb θc : ℝ) :
+    blockReflection14x14 bcds_H1.σa θa * blockReflection14x14 bcds_H1.σa θa = 1 ∧
+    blockReflection14x14 bcds_H1.σb θb * blockReflection14x14 bcds_H1.σb θb = 1 ∧
+    blockReflection14x14 bcds_H1.σc θc * blockReflection14x14 bcds_H1.σc θc = 1
+\end{Verbatim}
+
+\paragraph{\texttt{bcds\_H2\_block14\_involutions}} (\texttt{PlanarEmbedding.lean}, line 106; explicit hypotheses: none)
+\begin{Verbatim}
+theorem bcds_H2_block14_involutions (θa θb θc : ℝ) :
+    blockReflection14x14 bcds_H2.σa θa * blockReflection14x14 bcds_H2.σa θa = 1 ∧
+    blockReflection14x14 bcds_H2.σb θb * blockReflection14x14 bcds_H2.σb θb = 1 ∧
+    blockReflection14x14 bcds_H2.σc θc * blockReflection14x14 bcds_H2.σc θc = 1
+\end{Verbatim}
+
+\subsection*{\texttt{EuclideanConvexObstruction/MainTheorem.lean}}
+\paragraph{\texttt{no\_convex\_euclidean\_packing}} (\texttt{MainTheorem.lean}, line 14; explicit hypotheses: \texttt{hEuc}, \texttt{hPack})
+\begin{Verbatim}
+theorem no_convex_euclidean_packing
+    {T : BaseTriangle} (hEuc : T.IsEuclidean) {k : ℕ}
+    (Ω₁ Ω₂ : TileUnfolding T k)
+    (hPack :
+      (∃ v : Fin Ω₁.num_vertices,
+        1 ≤ (Ω₁.vertices v).nα ∧ 1 ≤ (Ω₁.vertices v).nβ ∧ 1 ≤ (Ω₁.vertices v).nγ ∧
+        4 ≤ (Ω₁.vertices v).nα + (Ω₁.vertices v).nβ + (Ω₁.vertices v).nγ) ∨
+      (∃ v : Fin Ω₂.num_vertices,
+        1 ≤ (Ω₂.vertices v).nα ∧ 1 ≤ (Ω₂.vertices v).nβ ∧ 1 ≤ (Ω₂.vertices v).nγ ∧
+        4 ≤ (Ω₂.vertices v).nα + (Ω₂.vertices v).nβ + (Ω₂.vertices v).nγ)) :
+    ¬ (Ω₁.IsConvex ∧ Ω₂.IsConvex)
+\end{Verbatim}
+
+\paragraph{\texttt{metric\_dichotomy\_witness}} (\texttt{MainTheorem.lean}, line 34; explicit hypotheses: none)
+\begin{Verbatim}
+theorem metric_dichotomy_witness :
+    (∀ T : BaseTriangle, T.IsEuclidean → Real.pi < witnessPackingVertex.angle T) ∧
+    (witnessPackingVertex.angle hyperbolicSevenTriangle < Real.pi)
+\end{Verbatim}
+
+
+\section{All 20 definitions and structures}\label{app:defs}
+Quoted in full from the source at commit \lean{7afcd9c}, grouped by file.
+\subsection*{\texttt{EuclideanConvexObstruction/Basic.lean}}
+\paragraph{\texttt{BaseTriangle}} (\texttt{Basic.lean}, line 13)
+\begin{Verbatim}
+structure BaseTriangle where
+  α : ℝ
+  β : ℝ
+  γ : ℝ
+  hα : 0 < α
+  hβ : 0 < β
+  hγ : 0 < γ
+\end{Verbatim}
+
+\paragraph{\texttt{BaseTriangle.IsEuclidean}} (\texttt{Basic.lean}, line 21)
+\begin{Verbatim}
+def BaseTriangle.IsEuclidean (T : BaseTriangle) : Prop :=
+  T.α + T.β + T.γ = Real.pi
+\end{Verbatim}
+
+\paragraph{\texttt{BaseTriangle.IsHyperbolic}} (\texttt{Basic.lean}, line 24)
+\begin{Verbatim}
+def BaseTriangle.IsHyperbolic (T : BaseTriangle) : Prop :=
+  T.α + T.β + T.γ < Real.pi
+\end{Verbatim}
+
+\paragraph{\texttt{VertexMultiplicity}} (\texttt{Basic.lean}, line 27)
+\begin{Verbatim}
+structure VertexMultiplicity where
+  nα : ℕ
+  nβ : ℕ
+  nγ : ℕ
+\end{Verbatim}
+
+\paragraph{\texttt{VertexMultiplicity.angle}} (\texttt{Basic.lean}, line 32)
+\begin{Verbatim}
+def VertexMultiplicity.angle (v : VertexMultiplicity) (T : BaseTriangle) : ℝ :=
+  (v.nα : ℝ) * T.α + (v.nβ : ℝ) * T.β + (v.nγ : ℝ) * T.γ
+\end{Verbatim}
+
+\paragraph{\texttt{TileUnfolding}} (\texttt{Basic.lean}, line 35)
+\begin{Verbatim}
+structure TileUnfolding (T : BaseTriangle) (k : ℕ) where
+  num_vertices : ℕ
+  vertices : Fin num_vertices → VertexMultiplicity
+\end{Verbatim}
+
+\paragraph{\texttt{TileUnfolding.IsConvex}} (\texttt{Basic.lean}, line 39)
+\begin{Verbatim}
+def TileUnfolding.IsConvex {T : BaseTriangle} {k : ℕ} (Ω : TileUnfolding T k) : Prop :=
+  ∀ v : Fin Ω.num_vertices, (Ω.vertices v).angle T ≤ Real.pi
+\end{Verbatim}
+
+\subsection*{\texttt{EuclideanConvexObstruction/Gassmann7.lean}}
+\paragraph{\texttt{SchreierUnfolding}} (\texttt{Gassmann7.lean}, line 14)
+\begin{Verbatim}
+structure SchreierUnfolding (k : ℕ) where
+  σa : Equiv.Perm (Fin k)
+  σb : Equiv.Perm (Fin k)
+  σc : Equiv.Perm (Fin k)
+  inv_a : σa * σa = 1
+  inv_b : σb * σb = 1
+  inv_c : σc * σc = 1
+\end{Verbatim}
+
+\paragraph{\texttt{GlobalAngleBudget}} (\texttt{Gassmann7.lean}, line 22)
+\begin{Verbatim}
+structure GlobalAngleBudget (T : BaseTriangle) (k : ℕ) where
+  Ω : TileUnfolding T k
+  interior_vertices : ℕ
+  total_tile_angle :
+    (∑ v : Fin Ω.num_vertices, (Ω.vertices v).angle T) + (2 * Real.pi * interior_vertices)
+      = (k : ℝ) * (T.α + T.β + T.γ)
+  polygon_angle_sum_law :
+    (∑ v : Fin Ω.num_vertices, (Ω.vertices v).angle T)
+      = ((Ω.num_vertices : ℝ) - 2) * Real.pi
+  boundary_is_nine_gon : k = 7 → Ω.num_vertices = 9
+\end{Verbatim}
+
+\paragraph{\texttt{bcds\_H1}} (\texttt{Gassmann7.lean}, line 48)
+\begin{Verbatim}
+def bcds_H1 : SchreierUnfolding 7 where
+  σa := Equiv.swap 0 1 * Equiv.swap 2 3
+  σb := Equiv.swap 1 2 * Equiv.swap 4 5
+  σc := Equiv.swap 2 4 * Equiv.swap 5 6
+  inv_a := by decide
+  inv_b := by decide
+  inv_c := by decide
+\end{Verbatim}
+
+\paragraph{\texttt{bcds\_H2}} (\texttt{Gassmann7.lean}, line 56)
+\begin{Verbatim}
+def bcds_H2 : SchreierUnfolding 7 where
+  σa := Equiv.swap 0 1 * Equiv.swap 2 3
+  σb := Equiv.swap 1 2 * Equiv.swap 4 5
+  σc := Equiv.swap 3 4 * Equiv.swap 5 6
+  inv_a := by decide
+  inv_b := by decide
+  inv_c := by decide
+\end{Verbatim}
+
+\subsection*{\texttt{EuclideanConvexObstruction/HyperbolicEscape.lean}}
+\paragraph{\texttt{hyperbolicSevenTriangle}} (\texttt{HyperbolicEscape.lean}, line 12)
+\begin{Verbatim}
+noncomputable def hyperbolicSevenTriangle : BaseTriangle where
+  α := Real.pi / 7
+  β := Real.pi / 7
+  γ := Real.pi / 7
+  hα := div_pos Real.pi_pos (by norm_num)
+  hβ := div_pos Real.pi_pos (by norm_num)
+  hγ := div_pos Real.pi_pos (by norm_num)
+\end{Verbatim}
+
+\paragraph{\texttt{witnessPackingVertex}} (\texttt{HyperbolicEscape.lean}, line 46)
+\begin{Verbatim}
+def witnessPackingVertex : VertexMultiplicity where
+  nα := 2
+  nβ := 1
+  nγ := 1
+\end{Verbatim}
+
+\subsection*{\texttt{EuclideanConvexObstruction/PlanarEmbedding.lean}}
+\paragraph{\texttt{reflection2x2}} (\texttt{PlanarEmbedding.lean}, line 20)
+\begin{Verbatim}
+noncomputable def reflection2x2 (θ : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
+  !![Real.cos (2 * θ), Real.sin (2 * θ);
+     Real.sin (2 * θ), -Real.cos (2 * θ)]
+\end{Verbatim}
+
+\paragraph{\texttt{liftBlockReflection}} (\texttt{PlanarEmbedding.lean}, line 36)
+\begin{Verbatim}
+noncomputable def liftBlockReflection {k : ℕ} (σ : Equiv.Perm (Fin k)) (θ : ℝ) :
+    Matrix (Fin k × Fin 2) (Fin k × Fin 2) ℝ :=
+  Matrix.kroneckerMap (· * ·) (σ.permMatrix ℝ) (reflection2x2 θ)
+\end{Verbatim}
+
+\paragraph{\texttt{blockIndexEquiv}} (\texttt{PlanarEmbedding.lean}, line 50)
+\begin{Verbatim}
+/-- The index equivalence `Fin k × Fin 2 ≃ Fin (2 * k)`: `finProdFinEquiv` lands in
+`Fin (k * 2)`, and `finCongr` transports along `k * 2 = 2 * k`. -/
+def blockIndexEquiv (k : ℕ) : Fin k × Fin 2 ≃ Fin (2 * k) :=
+  finProdFinEquiv.trans (finCongr (Nat.mul_comm k 2))
+\end{Verbatim}
+
+\paragraph{\texttt{blockReflectionMatrix}} (\texttt{PlanarEmbedding.lean}, line 66)
+\begin{Verbatim}
+/-- Reindex so the block layout matches Fin (2*k). -/
+noncomputable def blockReflectionMatrix (k : ℕ) (σ : Equiv.Perm (Fin k)) (θ : ℝ) :
+    Matrix (Fin (2 * k)) (Fin (2 * k)) ℝ :=
+  Matrix.reindex (blockIndexEquiv k) (blockIndexEquiv k) (liftBlockReflection σ θ)
+\end{Verbatim}
+
+\paragraph{\texttt{blockReflection8x8}} (\texttt{PlanarEmbedding.lean}, line 75)
+\begin{Verbatim}
+noncomputable def blockReflection8x8 (σ : Equiv.Perm (Fin 4)) (θ : ℝ) :
+    Matrix (Fin 8) (Fin 8) ℝ :=
+  blockReflectionMatrix 4 σ θ
+\end{Verbatim}
+
+\paragraph{\texttt{blockReflection12x12}} (\texttt{PlanarEmbedding.lean}, line 79)
+\begin{Verbatim}
+noncomputable def blockReflection12x12 (σ : Equiv.Perm (Fin 6)) (θ : ℝ) :
+    Matrix (Fin 12) (Fin 12) ℝ :=
+  blockReflectionMatrix 6 σ θ
+\end{Verbatim}
+
+\paragraph{\texttt{blockReflection14x14}} (\texttt{PlanarEmbedding.lean}, line 83)
+\begin{Verbatim}
+noncomputable def blockReflection14x14 (σ : Equiv.Perm (Fin 7)) (θ : ℝ) :
+    Matrix (Fin 14) (Fin 14) ℝ :=
+  blockReflectionMatrix 7 σ θ
+\end{Verbatim}
+
+
+\end{document}

@@ -1,0 +1,138 @@
+{
+  "schema": 3,
+  "repo": "BenFrohman/euclidean-convex-obstruction",
+  "toolchain": "leanprover/lean4:v4.37.0-rc2",
+  "semantics": "TruthGate/Semantics.lean",
+  "truthNamespace": "ConvexObstructionTruthGate",
+  "generatedAtCommit": "7afcd9c14100eb47c9734785a855bf71fadb9363",
+  "approval": {
+    "status": "APPROVED UNDER STANDING RULE OF 2026-12-15",
+    "approver": "Benjamin Stanley Frohman (ORCID 0009-0006-7068-3718)",
+    "rule": "Standing rule of 2026-12-15 (4:44 PM CT): no paper waits on a separate own-words approval; a paper_claim is recorded as approved once the paper is verified to match the repo's proven Lean statements.",
+    "verifiedAgainst": "7afcd9c",
+    "note": "The kernel certifies only that the Lean development inhabits the locked, independently transcribed statements."
+  },
+  "standard_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "paper": {
+    "path": "paper/euclidean-convex-obstruction-preprint.tex",
+    "sha256": "2f8d2e199cd3e0925eeeb0a1876ef6e005c63d0f269b00fe5d7b5eae2161745d"
+  },
+  "scope": "Seven principal statements. The seven-tile statement is circular as built (V=9 is equivalent to I=0 given the angle identities); no inhabitant of GlobalAngleBudget T 7 is constructed, so non-vacuity of its hypotheses is not certified.",
+  "open": {
+    "note": "Nothing here is an open problem. The Gassmann7 headline (no_interior_vertex_in_euclidean_seven_unfolding) is a restatement under its hypotheses, not a geometric theorem about seven-triangle unfoldings."
+  },
+  "sourceGlobs": [
+    "EuclideanConvexObstruction/*.lean"
+  ],
+  "forbidInTranscription": [
+    "formal_claim",
+    "\\bIsEuclidean\\b",
+    "\\bIsHyperbolic\\b",
+    "\\bIsConvex\\b",
+    "\\.angle\\b",
+    "hyperbolicSevenTriangle",
+    "witnessPackingVertex",
+    "intended_correspondence",
+    "_locked",
+    "ConvexObstruction"
+  ],
+  "transcriptionRegionSha256": "9c3ea14c4674a215933e06b3beb397feba184fc20571398b0a86e3d78c47f5c5",
+  "entries": [
+    {
+      "id": "reflex",
+      "leanTheorem": "ConvexObstruction.reflex_vertex_of_excess_multiplicity",
+      "publicTheorem": "ConvexObstructionTruthGate.reflex_locked",
+      "status": "Proved outright: for a Euclidean base triangle, a vertex with all three angle types and at least four tiles has angle sum strictly greater than pi. One multiplicity triple only; no tiling is asserted.",
+      "quotes": [
+        "if the base triangle is Euclidean (\\lean{hEuc}) and a vertex has all three angle types present and at least four tiles (\\lean{hPack}), then its angle sum is strictly greater than $\\pi$."
+      ],
+      "paperClaimSha256": "6bfd86716b3cf7881e3864330f60280710766e81017858b8d042d6fa2b953049",
+      "formalClaimSha256": "cce0f66238a9aae59b87655505c7c3266a8edd96941056277498ebb4c3cd4bb5",
+      "correspondenceSha256": "c3c94c8408268e5ea65fa9025591d2b9f3b70973c4f42fc2dce7084df0c11457",
+      "publicTheoremSha256": "448bd36483f81b86cd51b77d2c3a19a4be308fd2fabf89abb23c902633b1909f"
+    },
+    {
+      "id": "packing",
+      "leanTheorem": "ConvexObstruction.no_convex_euclidean_packing",
+      "publicTheorem": "ConvexObstructionTruthGate.packing_locked",
+      "status": "Proved outright under the explicit packing-vertex hypothesis; the existence of such a vertex is never derived from a tiling.",
+      "quotes": [
+        "for a Euclidean base triangle, if \\emph{one of} two unfoldings contains a vertex with all three angle types and at least four tiles (the hypothesis \\lean{hPack}), then the two unfoldings are not both convex."
+      ],
+      "paperClaimSha256": "827f5fea02bd25941ee3b038b44cdffa437ac248ecff289e7b89426f34ca45a8",
+      "formalClaimSha256": "e79685813804040bfa2f542c7887b13bab541405c81b1938b677c1acb942a1af",
+      "correspondenceSha256": "1029a36891f558a0f7948fee9a6ae32f4745bb4436f9a2732c9f03edbea7d3c6",
+      "publicTheoremSha256": "673236eff63d1c05ee1f29718527b49f559295e851e3220e6e22f6c60e694280"
+    },
+    {
+      "id": "seven",
+      "leanTheorem": "ConvexObstruction.no_interior_vertex_in_euclidean_seven_unfolding",
+      "publicTheorem": "ConvexObstructionTruthGate.seven_locked",
+      "status": "Proved outright, but CIRCULAR as built: given the two angle identities, the boundary_is_nine_gon field (V = 9) is equivalent to the conclusion I = 0 (V + 2I = 9). The statement carries no information beyond its three hypotheses, and no inhabitant of GlobalAngleBudget T 7 is constructed, so non-vacuity of the hypotheses is NOT certified.",
+      "quotes": [
+        "In words: for a Euclidean base triangle and any \\lean{GlobalAngleBudget T 7}, the number of interior vertices is zero.",
+        "the theorem should be read as exactly that: it carries no information about the geometry of seven-triangle unfoldings beyond the three hypotheses."
+      ],
+      "paperClaimSha256": "660a0ad72bb6cca0bce58ab70250ff82f28c0142f87f4e22b8eb4c111ad48d0d",
+      "formalClaimSha256": "85e3caa47d4163e6cef425c9ab689a318c845eb7259d7b538aa7923fce69bcfd",
+      "correspondenceSha256": "7c89472b73c62827563c769e5aaff68e5c699faa4b3a8260be05c58812e9e3b8",
+      "publicTheoremSha256": "e835ef1dc5c0e4ae3caad18c040db3f115f2c180677d9bf1c764cf0139e18477"
+    },
+    {
+      "id": "hyp_triangle",
+      "leanTheorem": "ConvexObstruction.hyperbolicSevenTriangle_isHyperbolic",
+      "publicTheorem": "ConvexObstructionTruthGate.hyp_triangle_locked",
+      "status": "Proved outright.",
+      "quotes": [
+        "That is, $\\pi/7+\\pi/7+\\pi/7=3\\pi/7<\\pi$."
+      ],
+      "paperClaimSha256": "d390c5aea422c965bb776602bcb297ab50dca933ea61b044959a267e7ca3978e",
+      "formalClaimSha256": "e80f6ef7e6b632622ae1d7d5eca5bc519ec3db6ed5ef094cbf2de1e3eef3a236",
+      "correspondenceSha256": "06863009147741184e4be3910be88b9da6ba3b835ac25a533b1883b10defeabf",
+      "publicTheoremSha256": "aa7beaa3a7c24d456dfe338344150122d2d4635e89ab4360052d51281e94476d"
+    },
+    {
+      "id": "hyp_vertex",
+      "leanTheorem": "ConvexObstruction.hyperbolic_vertex_convex_of_le_seven",
+      "publicTheorem": "ConvexObstructionTruthGate.hyp_vertex_locked",
+      "status": "Proved outright.",
+      "quotes": [
+        "the angle sum of a vertex with multiplicity at most $7$ is at most $7\\cdot\\pi/7=\\pi$."
+      ],
+      "paperClaimSha256": "71a28b98b4b6528db9bd79bbbb8d87b97ced63f72227a930952a3c91768c6335",
+      "formalClaimSha256": "3872b83325c7f2146ae2052d3f136e9fff3586aab656ddf6587db96733270865",
+      "correspondenceSha256": "2d2ec7e5a265a056aec9cdc002ad6d711bcc42c90c3435312e8c71831398a7fe",
+      "publicTheoremSha256": "e0d39c223d828e21fe69102833318f285f02256b993cd5d10adacb00e0d9f815"
+    },
+    {
+      "id": "hyp_escape",
+      "leanTheorem": "ConvexObstruction.hyperbolic_escape_exists_convex_unfolding",
+      "publicTheorem": "ConvexObstructionTruthGate.hyp_escape_locked",
+      "status": "Proved outright as a universal implication under the explicit per-vertex bound; it is not an existence claim about unfoldings.",
+      "quotes": [
+        "for any \\lean{TileUnfolding} of the hyperbolic seven-triangle, if every vertex has total multiplicity at most $7$ (the explicit hypothesis \\lean{hBound}), then the unfolding is convex."
+      ],
+      "paperClaimSha256": "42a4e2fbdda1019a4a0153d1d6d7453098eeee45691c03a940e8e96a592b2839",
+      "formalClaimSha256": "28eb1ca60b2a51cb94989e3f4da68b1e4f07f3450b009f060e85e35e1eb6821e",
+      "correspondenceSha256": "e064e0227a2279275102a965c42aeadc1f9f75ab775db4b3619fcfc15a19995c",
+      "publicTheoremSha256": "34439ec5a5c49efbfdbf22d182afe6244c91ce84ec1dd85a4bdc8a268005f79a"
+    },
+    {
+      "id": "dichotomy",
+      "leanTheorem": "ConvexObstruction.metric_dichotomy_witness",
+      "publicTheorem": "ConvexObstructionTruthGate.dichotomy_locked",
+      "status": "Proved outright: a numeric check on the single vertex with multiplicities (2,1,1); not a statement about tilings.",
+      "quotes": [
+        "the single vertex with multiplicities $(2,1,1)$ is reflex (angle strictly greater than $\\pi$) in \\emph{every} Euclidean base triangle, and has angle $4\\pi/7<\\pi$ in the hyperbolic $(\\pi/7,\\pi/7,\\pi/7)$ triangle."
+      ],
+      "paperClaimSha256": "1e712d1caa51a08ae4fd0b7d1d1450ee71fa04716a1daf67a996beb8b3b58448",
+      "formalClaimSha256": "e42daa53095e964c8480206d0efb16b5cf40f0ff7be96916322e4f34803b6bad",
+      "correspondenceSha256": "7a5fd86eb5b7c3461fa6e991612060ffa06c5ffcbfe510988a3e632c6e58de24",
+      "publicTheoremSha256": "b2300e1c7dfb705d80521e470a46007f7d073006a0dc0dba929b24c5e6df699d"
+    }
+  ]
+}

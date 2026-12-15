@@ -1,0 +1,85 @@
+{
+  "repo": "BenFrohman/euclidean-convex-obstruction",
+  "ns": "ConvexObstruction",
+  "truthNs": "ConvexObstructionTruthGate",
+  "semantics": "TruthGate/Semantics.lean",
+  "paper": "paper/euclidean-convex-obstruction-preprint.tex",
+  "sourceGlobs": [
+    "EuclideanConvexObstruction/*.lean"
+  ],
+  "forbid": [
+    "formal_claim",
+    "\\bIsEuclidean\\b",
+    "\\bIsHyperbolic\\b",
+    "\\bIsConvex\\b",
+    "\\.angle\\b",
+    "hyperbolicSevenTriangle",
+    "witnessPackingVertex",
+    "intended_correspondence",
+    "_locked",
+    "ConvexObstruction"
+  ],
+  "scope": "Seven principal statements. The seven-tile statement is circular as built (V=9 is equivalent to I=0 given the angle identities); no inhabitant of GlobalAngleBudget T 7 is constructed, so non-vacuity of its hypotheses is not certified.",
+  "open": {
+    "note": "Nothing here is an open problem. The Gassmann7 headline (no_interior_vertex_in_euclidean_seven_unfolding) is a restatement under its hypotheses, not a geometric theorem about seven-triangle unfoldings."
+  },
+  "entries": [
+    {
+      "id": "reflex",
+      "lean": "ConvexObstruction.reflex_vertex_of_excess_multiplicity",
+      "note": "Proved outright: for a Euclidean base triangle, a vertex with all three angle types and at least four tiles has angle sum strictly greater than pi. One multiplicity triple only; no tiling is asserted.",
+      "quotes": [
+        "if the base triangle is Euclidean (\\lean{hEuc}) and a vertex has all three angle types present and at least four tiles (\\lean{hPack}), then its angle sum is strictly greater than $\\pi$."
+      ]
+    },
+    {
+      "id": "packing",
+      "lean": "ConvexObstruction.no_convex_euclidean_packing",
+      "note": "Proved outright under the explicit packing-vertex hypothesis; the existence of such a vertex is never derived from a tiling.",
+      "quotes": [
+        "for a Euclidean base triangle, if \\emph{one of} two unfoldings contains a vertex with all three angle types and at least four tiles (the hypothesis \\lean{hPack}), then the two unfoldings are not both convex."
+      ]
+    },
+    {
+      "id": "seven",
+      "lean": "ConvexObstruction.no_interior_vertex_in_euclidean_seven_unfolding",
+      "note": "Proved outright, but CIRCULAR as built: given the two angle identities, the boundary_is_nine_gon field (V = 9) is equivalent to the conclusion I = 0 (V + 2I = 9). The statement carries no information beyond its three hypotheses, and no inhabitant of GlobalAngleBudget T 7 is constructed, so non-vacuity of the hypotheses is NOT certified.",
+      "quotes": [
+        "In words: for a Euclidean base triangle and any \\lean{GlobalAngleBudget T 7}, the number of interior vertices is zero.",
+        "the theorem should be read as exactly that: it carries no information about the geometry of seven-triangle unfoldings beyond the three hypotheses."
+      ]
+    },
+    {
+      "id": "hyp_triangle",
+      "lean": "ConvexObstruction.hyperbolicSevenTriangle_isHyperbolic",
+      "note": "Proved outright.",
+      "quotes": [
+        "That is, $\\pi/7+\\pi/7+\\pi/7=3\\pi/7<\\pi$."
+      ]
+    },
+    {
+      "id": "hyp_vertex",
+      "lean": "ConvexObstruction.hyperbolic_vertex_convex_of_le_seven",
+      "note": "Proved outright.",
+      "quotes": [
+        "the angle sum of a vertex with multiplicity at most $7$ is at most $7\\cdot\\pi/7=\\pi$."
+      ]
+    },
+    {
+      "id": "hyp_escape",
+      "lean": "ConvexObstruction.hyperbolic_escape_exists_convex_unfolding",
+      "note": "Proved outright as a universal implication under the explicit per-vertex bound; it is not an existence claim about unfoldings.",
+      "quotes": [
+        "for any \\lean{TileUnfolding} of the hyperbolic seven-triangle, if every vertex has total multiplicity at most $7$ (the explicit hypothesis \\lean{hBound}), then the unfolding is convex."
+      ]
+    },
+    {
+      "id": "dichotomy",
+      "lean": "ConvexObstruction.metric_dichotomy_witness",
+      "note": "Proved outright: a numeric check on the single vertex with multiplicities (2,1,1); not a statement about tilings.",
+      "quotes": [
+        "the single vertex with multiplicities $(2,1,1)$ is reflex (angle strictly greater than $\\pi$) in \\emph{every} Euclidean base triangle, and has angle $4\\pi/7<\\pi$ in the hyperbolic $(\\pi/7,\\pi/7,\\pi/7)$ triangle."
+      ]
+    }
+  ]
+}
