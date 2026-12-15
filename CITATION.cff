@@ -10,6 +10,7 @@ authors:
 repository-code: "https://github.com/BenFrohman/euclidean-convex-obstruction"
 url: "https://github.com/BenFrohman/euclidean-convex-obstruction"
 license: Apache-2.0
+doi: "10.5281/zenodo.25224140"
 abstract: >-
   A Lean 4 / Mathlib development (toolchain leanprover/lean4:v4.37.0-rc2) of an
   angle-budget obstruction for triangle tilings. Tile unfoldings are modeled as

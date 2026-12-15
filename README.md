@@ -5,6 +5,7 @@
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 [![Lean 4](https://img.shields.io/badge/Lean-v4.37.0--rc2-blue)](lean-toolchain)
 [![ORCID](https://img.shields.io/badge/ORCID-0009--0006--7068--3718-a6ce39?logo=orcid&logoColor=white)](https://orcid.org/0009-0006-7068-3718)
+[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25224140-blue.svg)](https://doi.org/10.5281/zenodo.25224140)
 
 Lean 4 / Mathlib formalization of an angle-budget obstruction for triangle tilings: a Euclidean vertex that carries all three angle types and at least four tiles is reflex, so no convex unfolding contains it, while a hyperbolic triangle with angles `(π/7, π/7, π/7)` escapes this obstruction. The statements are about vertex angle multiplicities, not about planar geometric embeddings; see "What is and is not proved" below for the exact scope.
 
@@ -57,3 +58,9 @@ Headers follow the standard Frohman copyright block on line 1.
 ## License
 
 Apache-2.0 (see `LICENSE` and `NOTICE`). Copyright (c) 2026 Benjamin Stanley Frohman.
+
+The paper is licensed CC BY 4.0 (Zenodo record only; the repository tracks no paper).
+
+## Cite
+
+Benjamin Stanley Frohman, *Angle-Budget Obstructions for Triangle Unfoldings*, Zenodo, 2026, DOI [10.5281/zenodo.25224140](https://doi.org/10.5281/zenodo.25224140). Source: https://github.com/BenFrohman/euclidean-convex-obstruction, commit `16a23cb` (also cite the exact commit you use). See [CITATION.cff](CITATION.cff).
