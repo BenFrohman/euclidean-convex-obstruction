@@ -9,3 +9,7 @@ scope = "leanprover-community"
 
 [[lean_lib]]
 name = "EuclideanConvexObstruction"
+
+[[lean_lib]]
+name = "TruthGate"
+roots = ["TruthGate.Semantics"]

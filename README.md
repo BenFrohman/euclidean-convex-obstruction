@@ -64,3 +64,7 @@ The paper is licensed CC BY 4.0 (Zenodo record only; the repository tracks no pa
 ## Cite
 
 Benjamin Stanley Frohman, *Angle-Budget Obstructions for Triangle Unfoldings*, Zenodo, 2026, DOI [10.5281/zenodo.25224140](https://doi.org/10.5281/zenodo.25224140). Source: https://github.com/BenFrohman/euclidean-convex-obstruction, commit `16a23cb` (also cite the exact commit you use). See [CITATION.cff](CITATION.cff).
+
+## Truth Gate
+
+The paper's principal statements are locked by an independent transcription in `TruthGate/Semantics.lean` and `truth-gate.lock.json`; see [TRUTH_GATE.md](TRUTH_GATE.md). The seven-tile statement is circular as built (V = 9 is equivalent to I = 0 given the angle identities) and no inhabitant of `GlobalAngleBudget T 7` is constructed; the paper says so. The paper source is `paper/euclidean-convex-obstruction-preprint.tex` (CC BY 4.0).
