@@ -6,6 +6,7 @@
 [![Lean 4](https://img.shields.io/badge/Lean-v4.37.0--rc2-blue)](lean-toolchain)
 [![ORCID](https://img.shields.io/badge/ORCID-0009--0006--7068--3718-a6ce39?logo=orcid&logoColor=white)](https://orcid.org/0009-0006-7068-3718)
 [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25224140-blue.svg)](https://doi.org/10.5281/zenodo.25224140)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25224140.svg)](https://doi.org/10.5281/zenodo.25224140)
 
 Lean 4 / Mathlib formalization of an angle-budget obstruction for triangle tilings: a Euclidean vertex that carries all three angle types and at least four tiles is reflex, so no convex unfolding contains it, while a hyperbolic triangle with angles `(π/7, π/7, π/7)` escapes this obstruction. The statements are about vertex angle multiplicities, not about planar geometric embeddings; see "What is and is not proved" below for the exact scope.
 
@@ -59,11 +60,17 @@ Headers follow the standard Frohman copyright block on line 1.
 
 Apache-2.0 (see `LICENSE` and `NOTICE`). Copyright (c) 2026 Benjamin Stanley Frohman.
 
-The paper is licensed CC BY 4.0 (Zenodo record only; the repository tracks no paper).
+The paper is licensed CC BY 4.0 (see `paper/LICENSE`; the paper source is `paper/euclidean-convex-obstruction-preprint.tex`).
 
 ## Cite
 
-Benjamin Stanley Frohman, *Angle-Budget Obstructions for Triangle Unfoldings*, Zenodo, 2026, DOI [10.5281/zenodo.25224140](https://doi.org/10.5281/zenodo.25224140). Source: https://github.com/BenFrohman/euclidean-convex-obstruction, commit `16a23cb` (also cite the exact commit you use). See [CITATION.cff](CITATION.cff).
+**Cite this version:** Benjamin Stanley Frohman, *Angle-Budget Obstructions for Triangle Unfoldings: A Kernel-Certified Lean 4 Formalization of a Euclidean Reflex-Vertex Lemma, a Seven-Tile Interior-Vertex Count and a Hyperbolic (π/7,π/7,π/7) Escape*, Zenodo, 15 December 2026, DOI [10.5281/zenodo.25224140](https://doi.org/10.5281/zenodo.25224140). Concept DOI (all versions): [10.5281/zenodo.25224139](https://doi.org/10.5281/zenodo.25224139). Source: https://github.com/BenFrohman/euclidean-convex-obstruction, archived commit `8cf12f1` (also cite the exact commit you use). See [CITATION.cff](CITATION.cff).
+
+## Archival note
+
+This work is published on Zenodo at [https://zenodo.org/records/25224140](https://zenodo.org/records/25224140) (version DOI [10.5281/zenodo.25224140](https://doi.org/10.5281/zenodo.25224140), concept DOI [10.5281/zenodo.25224139](https://doi.org/10.5281/zenodo.25224139)), published 15 December 2026. The deposited source archive `euclidean-convex-obstruction-8cf12f1-src.tar.gz` is a git archive of commit `8cf12f1` (the merge of pull request #5), together with the paper, the CI logs and the Lean verification bundle of that commit.
+
+The paper and `truth-gate.lock.json` cite commit `7afcd9c`. The library Lean sources (`EuclideanConvexObstruction.lean` and `EuclideanConvexObstruction/*.lean`), `VerifyAxioms.lean`, `PrintAxioms.lean`, `lake-manifest.json` and `lean-toolchain` are byte-identical at `7afcd9c` and `8cf12f1`; the commits in between add the Truth Gate files, its workflow and the paper source, and register the `TruthGate` library in `lakefile.toml`.
 
 ## Truth Gate
 
